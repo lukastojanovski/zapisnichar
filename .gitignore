@@ -6,3 +6,4 @@ __pycache__/
 *.mp3
 *.mp4
 *.m4a
+data/sednici/*/rezultat.json
