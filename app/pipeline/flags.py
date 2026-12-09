@@ -4,7 +4,27 @@
 """
 import re
 
-NO_VOTE_OK = re.compile(r"иницијативи|прашања|информаци", re.I)  # точки каде гласање не е задолжително
+NO_VOTE_OK = re.compile(r"иницијативи|прашања|информаци|барања", re.I)  # точки каде гласање не е задолжително
+
+
+def _words(s: str) -> list[str]:
+    return [w for w in re.sub(r"[.,!?;:„“\"'()]+", "", s.lower()).split() if w]
+
+
+def _not_important(r: dict, original: str) -> bool:
+    """Одбиен предлог за кој записничарот нема што да одлучи.
+
+    - бришење на повторен збор: „на на ЕВН“ -> „на ЕВН“, „да го да го исчистите“
+    - „у“ -> „во“ (дијалект)
+    """
+    old, new = _words(r["old"]), _words(r["new"])
+    if old == ["у"] and new == ["во"]:
+        return True
+    if new or not old:
+        return False
+    orig, k = _words(original), len(old)
+    return any(orig[i:i + k] == old and (orig[i + k:i + 2 * k] == old or orig[max(0, i - k):i] == old)
+               for i in range(len(orig)))
 
 
 def build(lines, votes, present, items, broj_sovetnici=None) -> list[dict]:
@@ -23,6 +43,7 @@ def build(lines, votes, present, items, broj_sovetnici=None) -> list[dict]:
         flags.append({"ts": lines[0]["ts"] if lines else None, "tip": "prisutni_nepoznato", "vaznost": "sredna",
                       "poraka": "Бројот на присутни советници не е кажан. Пополни рачно."})
     max_seen = pres or 0
+    pomalku = []  # гласања каде гласале помалку од присутните -> една ознака за целата седница
     for v in votes:
         if v["za"] is None:
             continue
@@ -31,10 +52,16 @@ def build(lines, votes, present, items, broj_sovetnici=None) -> list[dict]:
             max_seen = total  # дошле нови советници во текот на седницата
             continue
         if pres and total < max_seen:
-            flags.append({"ts": v["ts"], "tip": "zbir_ne_se_sovpaga", "vaznost": "sredna",
-                          "poraka": f"Гласале {total}, а присутни биле најмалку {max_seen}. "
-                                    f"{max_seen - total} не гласале (излезени, изземени?).",
-                          "citat": v["citat"][-200:]})
+            pomalku.append(f"{v['ts']} ({total} од {max_seen})")
+    if pomalku:
+        broj = {}  # две гласања во ист ред -> „00:18:46 ×2 (13 од 14)“
+        for p in pomalku:
+            broj[p] = broj.get(p, 0) + 1
+        lista = [p if n == 1 else f"{p[:8]} ×{n}{p[8:]}" for p, n in broj.items()]
+        flags.append({"ts": pomalku[0][:8], "tip": "zbir_ne_se_sovpaga", "vaznost": "sredna",
+                      "poraka": f"Кај {len(pomalku)} гласања гласале помалку од присутните: "
+                                f"{', '.join(lista)}. Провери дали се кажани отсутни.",
+                      "site_ts": [p[:8] for p in broj]})
     # ПРОТИВ / ВОЗДРЖАНИ што не се кажани -> една ознака за целата седница, не по гласање
     silent = [v["ts"] for v in votes if v["za"] is not None and (v["protiv"] is None or v["vozdrzani"] is None)]
     if silent:
@@ -58,11 +85,18 @@ def build(lines, votes, present, items, broj_sovetnici=None) -> list[dict]:
     # E) промени што кодот ги одбил
     for l in lines:
         for r in l.get("rejected", []):
-            if r["reason"] in ("додава зборови",):
+            if r["reason"] in ("додава зборови",) or _not_important(r, l.get("original", "")):
                 continue  # не е важно за записничарот
             flags.append({"ts": l["ts"], "tip": "odbiena_popravka", "vaznost": "niska",
                           "poraka": f"Предлог: „{r['old']}“ → „{r['new']}“ ({r['reason']})"})
 
+    # исто знаме двапати (пр. две гласања во ист ред) -> еднаш
+    seen, unique = set(), []
+    for f in flags:
+        key = (f["tip"], f["ts"], f["poraka"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(f)
     order = {"visoka": 0, "sredna": 1, "niska": 2}
-    flags.sort(key=lambda f: (order[f["vaznost"]], f["ts"] or ""))
-    return flags
+    unique.sort(key=lambda f: (order[f["vaznost"]], f["ts"] or ""))
+    return unique
