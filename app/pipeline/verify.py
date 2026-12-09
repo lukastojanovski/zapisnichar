@@ -41,11 +41,12 @@ def protected_words(a: list[str], zasteteni: dict | None) -> list[bool]:
     - во пар со соседен збор од истото име („маја тушевска“): секогаш
     - ред со големи букви: само ако е со голема буква („Васе“ да, „15ти маја“ не)
     - ред целосно со мали букви (Whisper без интерпункција): буквата не кажува ништо,
-      па се штити, освен ако е двосмислен (и обичен збор, пр. „маја“)
+      па секогаш се штити. Ако тоа одбие исправна поправка, таа останува знаме
+      „Предлог: …“ и записничарот ја прифаќа рачно.
     """
     if not zasteteni:
         return [False] * len(a)
-    zb, parovi, dvos = zasteteni["zborovi"], zasteteni["parovi"], zasteteni["dvosmisleni"]
+    zb, parovi = zasteteni["zborovi"], zasteteni["parovi"]
     has_caps = any(ch.isupper() for w in a for ch in w)
     n = [norm(w) for w in a]
     out = []
@@ -55,12 +56,7 @@ def protected_words(a: list[str], zasteteni: dict | None) -> list[bool]:
             continue
         in_pair = (i > 0 and (n[i - 1], n[i]) in parovi) or \
                   (i + 1 < len(a) and (n[i], n[i + 1]) in parovi)
-        if in_pair:
-            out.append(True)
-        elif has_caps:
-            out.append(w[:1].isupper())
-        else:
-            out.append(n[i] not in dvos)
+        out.append(in_pair or not has_caps or w[:1].isupper())
     return out
 
 
