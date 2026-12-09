@@ -43,7 +43,7 @@ def dedupe_sentences(text: str) -> str:
     return " ".join(out)
 
 
-def full_text(lines: list[dict]) -> tuple[str, list[tuple[int, str]]]:
+def full_text(lines: list[dict], field: str = "text") -> tuple[str, list[tuple[int, str]]]:
     """Го спојува транскриптот во еден текст и памти каде почнува секој ред.
 
     Потребно за пребарувања што преминуваат од еден ред во друг
@@ -52,8 +52,8 @@ def full_text(lines: list[dict]) -> tuple[str, list[tuple[int, str]]]:
     parts, starts, pos = [], [], 0
     for l in lines:
         starts.append((pos, l["ts"]))
-        parts.append(l["text"])
-        pos += len(l["text"]) + 1
+        parts.append(l[field])
+        pos += len(l[field]) + 1
     return " ".join(parts), starts
 
 

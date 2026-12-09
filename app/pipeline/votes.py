@@ -22,7 +22,9 @@ RESULT_RE = re.compile(
     r"|\bедногласно\b", re.I)
 # каде почнува гласањето
 START_RE = re.compile(r"(на гласање|гласање|крен\w*\s+рака|ко[јие]+\s+е\s+за|кој е за)", re.I)
-PRESENT_RE = re.compile(r"(присутни се|присуствуваат|присутни)\s+" + NUM + r"\s+(советници|членови)", re.I)
+# гол број од 1–2 цифри; редни броеви („15тата“, „15-тата“, „12-ти“) не се гласови
+BARE_NUM = r"(?<![\w.])(\d{1,2})(?![\w])(?!-\w)"
+PRESENT_RE =re.compile(r"(присутни се|присуствуваат|присутни)\s+" + NUM + r"\s+(советници|членови)", re.I)
 
 
 def to_int(s: str) -> int | None:
@@ -43,7 +45,7 @@ def parse_counts(window: str) -> dict:
     if za is None:
         za = _first(r"\b" + NUM + r"\s+(?:гласа\s+|гласови\s+)?за\b", window)  # „28 за“, „13 гласа за“
     if za is None:
-        nums = re.findall(r"(?<![\w.])(\d{1,2})(?![\w])", window)       # „14. ... Васе, да, 15.“
+        nums = re.findall(BARE_NUM, window)                              # „14. ... Васе, да, 15.“
         za = int(nums[-1]) if nums else None
 
     protiv = _first(NUM + r"\s+против", window)
@@ -58,7 +60,8 @@ def parse_counts(window: str) -> dict:
 
 
 def find_votes(lines: list[dict]) -> list[dict]:
-    text, starts = full_text(lines)
+    # гласањата се вадат од оригиналниот текст, не од поправениот од LLM
+    text, starts = full_text(lines, "original")
     votes, last_end = [], 0
     for m in RESULT_RE.finditer(text):
         # почеток на гласањето: последниот „ставам на гласање / крене рака“ пред резултатот
@@ -82,7 +85,7 @@ def find_votes(lines: list[dict]) -> list[dict]:
         last_end = end
     # „broj_izgovoren“ = дали во самото гласање има бројка
     for v in votes:
-        v["broj_izgovoren"] = bool(re.search(r"(?<![\w.])\d{1,2}(?![\w])", v["citat"])) or \
+        v["broj_izgovoren"] = bool(re.search(BARE_NUM, v["citat"])) or \
             bool(re.search(r"\b(" + "|".join(NUM_WORDS) + r")\s+(гласа|за\b)", v["citat"], re.I))
         if not v["broj_izgovoren"]:
             v["za"] = None
@@ -116,7 +119,7 @@ def _item_re(n: int) -> re.Pattern:
 
 def find_items(lines: list[dict], agenda: list[str], votes: list[dict]) -> list[dict]:
     """За секоја точка од дневниот ред: каде е најавена и дали има гласање."""
-    text, starts = full_text(lines)
+    text, starts = full_text(lines, "original")  # истиот текст како во find_votes (позициите се совпаѓаат)
     result_positions = [v["pos"] for v in votes]
     # точките се бараат дури по гласањето за дневниот ред (пред тоа само се читаат)
     agenda_votes = [v["pos"] for v in votes if AGENDA_VOTE_RE.search(v["citat"])]
