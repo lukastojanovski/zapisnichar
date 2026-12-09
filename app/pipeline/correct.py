@@ -3,7 +3,7 @@ import re
 
 from . import glossary, llm, verify
 
-WINDOW = 15  # редови (по 30 сек) во еден повик
+WINDOW = 15  # редови (по најмногу 30 сек) во еден повик
 
 
 def system_prompt(g: dict) -> str:
