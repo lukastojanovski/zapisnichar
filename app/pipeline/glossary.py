@@ -30,8 +30,29 @@ def build(opstina: str, agenda: list[str]) -> dict:
         "broj_sovetnici": o.get("broj_sovetnici"),
         "zborovi": zborovi,
         "iminja": iminja,
+        "mesta": o.get("mesta", []),
+        "dvosmisleni": o.get("dvosmisleni", []),
         "tocki": agenda,
     }
+
+
+def zasteteni(glossary: dict) -> dict:
+    """Што verify.py не смее да дозволи LLM да го смени (сè во мали букви).
+
+    zborovi:     зборови со голема буква од имињата и местата, 3+ букви
+                 („улица“, „булевар“, „четврт“ не се имиња)
+    parovi:      соседни зборови од исто име/место („маја тушевска“) — секогаш се штитат
+    dvosmisleni: имиња што се и обични зборови („маја“ = месец) — во ред без големи
+                 букви се штитат само во пар
+    Општите зборови и насловите на точките не се тука: имаат „за“, „на“, „одлука“...
+    """
+    zborovi, parovi = set(), set()
+    for fraza in glossary["iminja"] + glossary.get("mesta", []):
+        ws = [w for w in fraza.split() if len(w) >= 3 and w[0].isupper()]
+        zborovi.update(w.lower() for w in ws)
+        parovi.update((x.lower(), y.lower()) for x, y in zip(ws, ws[1:]))
+    return {"zborovi": zborovi, "parovi": parovi,
+            "dvosmisleni": {w.lower() for w in glossary.get("dvosmisleni", [])}}
 
 
 def blob(glossary: dict) -> str:

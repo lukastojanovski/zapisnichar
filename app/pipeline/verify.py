@@ -35,9 +35,40 @@ def check_change(old: list[str], new: list[str], gblob: str) -> str | None:
     return None
 
 
-def merge(original: str, corrected: str, gblob: str) -> tuple[str, list[dict], list[dict]]:
+def protected_words(a: list[str], zasteteni: dict | None) -> list[bool]:
+    """За секој збор од оригиналот: дали е име од речникот што LLM не смее да го смени.
+
+    - во пар со соседен збор од истото име („маја тушевска“): секогаш
+    - ред со големи букви: само ако е со голема буква („Васе“ да, „15ти маја“ не)
+    - ред целосно со мали букви (Whisper без интерпункција): буквата не кажува ништо,
+      па се штити, освен ако е двосмислен (и обичен збор, пр. „маја“)
+    """
+    if not zasteteni:
+        return [False] * len(a)
+    zb, parovi, dvos = zasteteni["zborovi"], zasteteni["parovi"], zasteteni["dvosmisleni"]
+    has_caps = any(ch.isupper() for w in a for ch in w)
+    n = [norm(w) for w in a]
+    out = []
+    for i, w in enumerate(a):
+        if n[i] not in zb:
+            out.append(False)
+            continue
+        in_pair = (i > 0 and (n[i - 1], n[i]) in parovi) or \
+                  (i + 1 < len(a) and (n[i], n[i + 1]) in parovi)
+        if in_pair:
+            out.append(True)
+        elif has_caps:
+            out.append(w[:1].isupper())
+        else:
+            out.append(n[i] not in dvos)
+    return out
+
+
+def merge(original: str, corrected: str, gblob: str,
+          zasteteni: dict | None = None) -> tuple[str, list[dict], list[dict]]:
     """Враќа (конечен текст, прифатени промени, одбиени промени)."""
     a, b = original.split(), corrected.split()
+    prot = protected_words(a, zasteteni)
     sm = difflib.SequenceMatcher(None, [norm(w) for w in a], [norm(w) for w in b], autojunk=False)
     out, accepted, rejected = [], [], []
     for op, i1, i2, j1, j2 in sm.get_opcodes():
@@ -46,6 +77,10 @@ def merge(original: str, corrected: str, gblob: str) -> tuple[str, list[dict], l
             out.extend(new)  # исти зборови, можеби поправена интерпункција
             continue
         reason = check_change(old, new, gblob)
+        # име од речникот во оригиналот не смее да исчезне („Васе“ -> „Веќе“)
+        new_norm = {norm(w) for w in new}
+        if reason is None and any(prot[i] and norm(a[i]) not in new_norm for i in range(i1, i2)):
+            reason = "менува име од речникот"
         ch = {"old": " ".join(old), "new": " ".join(new)}
         if reason is None:
             out.extend(new)
