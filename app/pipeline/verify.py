@@ -6,12 +6,20 @@ import difflib
 import re
 
 FILLERS = {"а", "аа", "ааа", "ам", "мм", "ммм", "е", "ее", "овај", "значи"}
+DASHES = {"–", "—", "-"}
 MAX_SPAN = 6          # една промена смее да зафати најмногу толку зборови
+MAX_ADDED = 1         # замена смее да додаде најмногу толку зборови (освен ако е од речникот)
+MAX_GAP = 1           # промени со најмногу толку непроменети зборови меѓу нив се проверуваат заедно
 LINE_BUDGET = 0.25    # ако LLM смени повеќе од 25% од зборовите во ред -> ред одбиен
 
 
 def norm(w: str) -> str:
     return re.sub(r"[.,!?;:„“\"'()]+", "", w.lower())
+
+
+def words(ws: list[str]) -> list[str]:
+    """Само вистинските зборови: тире „–“ и сама интерпункција не се бројат."""
+    return [w for w in ws if norm(w) and norm(w) not in DASHES]
 
 
 def digits(s: str) -> list[str]:
@@ -20,14 +28,18 @@ def digits(s: str) -> list[str]:
 
 def check_change(old: list[str], new: list[str], gblob: str) -> str | None:
     o, n = " ".join(old), " ".join(new)
-    if not new:
-        return None if all(norm(w) in FILLERS for w in old) else "брише содржина"
-    if not old:
+    ow, nw = words(old), words(new)
+    if not nw:  # брише (или остава само тире/интерпункција)
+        return None if all(norm(w) in FILLERS for w in ow) else "брише содржина"
+    if not ow:
         return "додава зборови"
-    in_glossary = norm(n) in norm(gblob) if len(norm(n)) > 3 else False
+    nj = " ".join(norm(w) for w in nw)
+    in_glossary = nj in norm(gblob) if len(nj) > 3 else False
     if digits(o) != digits(n) and not in_glossary:
         return "менува бројка"
-    if len(old) > MAX_SPAN or len(new) > MAX_SPAN:
+    if len(nw) - len(ow) > MAX_ADDED and not in_glossary:
+        return "додава зборови"
+    if len(ow) > MAX_SPAN or len(nw) > MAX_SPAN:
         return "препишува цел дел"
     sim = difflib.SequenceMatcher(None, o.lower(), n.lower()).ratio()
     if sim < (0.3 if in_glossary else 0.5):
@@ -60,6 +72,23 @@ def protected_words(a: list[str], zasteteni: dict | None) -> list[bool]:
     return out
 
 
+def group_opcodes(opcodes: list[tuple]) -> list[tuple]:
+    """Соседни промени со најмногу MAX_GAP непроменети зборови меѓу нив -> една промена.
+
+    Така не може половина да се прифати, а половина да се одбие:
+    „избори менувања“ -> „избори и именувања“ е една одлука, не две.
+    """
+    out = []
+    for op in opcodes:
+        if op[0] != "equal" and len(out) >= 2 and out[-1][0] == "equal" \
+                and out[-1][2] - out[-1][1] <= MAX_GAP and out[-2][0] != "equal":
+            out.pop()
+            prev = out.pop()
+            op = ("replace", prev[1], op[2], prev[3], op[4])
+        out.append(op)
+    return out
+
+
 def merge(original: str, corrected: str, gblob: str,
           zasteteni: dict | None = None) -> tuple[str, list[dict], list[dict]]:
     """Враќа (конечен текст, прифатени промени, одбиени промени)."""
@@ -67,7 +96,7 @@ def merge(original: str, corrected: str, gblob: str,
     prot = protected_words(a, zasteteni)
     sm = difflib.SequenceMatcher(None, [norm(w) for w in a], [norm(w) for w in b], autojunk=False)
     out, accepted, rejected = [], [], []
-    for op, i1, i2, j1, j2 in sm.get_opcodes():
+    for op, i1, i2, j1, j2 in group_opcodes(sm.get_opcodes()):
         old, new = a[i1:i2], b[j1:j2]
         if op == "equal":
             out.extend(new)  # исти зборови, можеби поправена интерпункција
@@ -87,7 +116,7 @@ def merge(original: str, corrected: str, gblob: str,
             rejected.append(ch)
 
     # буџет: премногу промени во еден ред = препишување, не поправка
-    changed = sum(len(c["old"].split()) or 1 for c in accepted)
+    changed = sum(len(words(c["old"].split())) or 1 for c in accepted)
     if a and changed / len(a) > LINE_BUDGET:
         for c in accepted:
             c["reason"] = "редот е препишан (премногу промени)"
