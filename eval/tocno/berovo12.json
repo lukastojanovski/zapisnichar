@@ -1,0 +1,22 @@
+{
+  "sednica": "berovo12",
+  "izvor": "eval/zapisnici/berovo12.docx",
+  "napomena": "„НЕМА“ = 0; null = записникот не кажува. Точките 7 и 8 немаат гласање.",
+  "pred_tockite": [
+    {"opis": "дополнување: точка 3 (ЕКО ИСТОК – основање)", "za": 13, "protiv": 0, "vozdrzani": 0},
+    {"opis": "дополнување: точка 4 (ЕКО ИСТОК – финансирање)", "za": 13, "protiv": 0, "vozdrzani": 0},
+    {"opis": "дополнување: точка 5 (локални патишта)", "za": 13, "protiv": 0, "vozdrzani": 0},
+    {"opis": "дополнување: точка 6 (Програма Г1)", "za": 13, "protiv": 0, "vozdrzani": 0},
+    {"opis": "дневен ред", "za": 13, "protiv": 0, "vozdrzani": 0}
+  ],
+  "tocki": [
+    {"n": 1, "za": 14, "protiv": 0, "vozdrzani": 0},
+    {"n": 2, "za": 14, "protiv": 0, "vozdrzani": 0},
+    {"n": 3, "za": 14, "protiv": 0, "vozdrzani": 0},
+    {"n": 4, "za": 14, "protiv": 0, "vozdrzani": 0},
+    {"n": 5, "za": 14, "protiv": 0, "vozdrzani": 0},
+    {"n": 6, "za": 13, "protiv": 0, "vozdrzani": 1},
+    {"n": 7, "glasanje": false},
+    {"n": 8, "glasanje": false}
+  ]
+}

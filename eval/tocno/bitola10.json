@@ -1,0 +1,19 @@
+{
+  "sednica": "bitola10",
+  "izvor": "eval/zapisnici/bitola10.docx",
+  "napomena": "null = записникот не кажува (пр. „усвоен со 27 гласови ЗА“ без ПРОТИВ/ВОЗДРЖАНИ). Точка 5: и 1 изземен (конфликт на интереси).",
+  "pred_tockite": [
+    {"opis": "записници од 8-та и 9-та седница", "za": 30, "protiv": null, "vozdrzani": null},
+    {"opis": "дневен ред", "za": 28, "protiv": null, "vozdrzani": null}
+  ],
+  "tocki": [
+    {"n": 1, "za": 27, "protiv": null, "vozdrzani": null},
+    {"n": 2, "za": 29, "protiv": null, "vozdrzani": null},
+    {"n": 3, "za": 17, "protiv": 1, "vozdrzani": 11},
+    {"n": 4, "za": 20, "protiv": 1, "vozdrzani": 9},
+    {"n": 5, "za": 16, "protiv": 1, "vozdrzani": 12},
+    {"n": 6, "za": 30, "protiv": null, "vozdrzani": null},
+    {"n": 7, "za": 16, "protiv": 12, "vozdrzani": 1},
+    {"n": 8, "za": 16, "protiv": 13, "vozdrzani": 1}
+  ]
+}

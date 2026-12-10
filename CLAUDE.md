@@ -27,7 +27,7 @@ Whisper транскрипт → LLM корекција (проверена во
 - app/pipeline/flags.py: знамиња A–E со важност visoka/sredna/niska
 - data/sednici/<id>/: meta.json, dneven_red.txt, transkript.txt (влез, не се менуваат освен со нов Whisper); rezultat.json (излез, во .gitignore)
 - whisper_transkript.py: Whisper large-v3-turbo + VEZILKA MK LoRA, локално на RTX 4060 (не е дел од pipeline-от). Пуштање: .venv\Scripts\python.exe whisper_transkript.py <аудио.wav> <излез.txt>. Сече во најтивкиот момент меѓу 24 и 30 сек (пауза), не на точно 30 сек, за да не пресече збор. Аудиото е во C:\Users\lukas\<id>.wav
-- eval/: споредба со официјални записници (сè уште не е напишано)
+- eval/: споредба со официјални записници. eval/zapisnici/<id>.docx (официјален записник) и .txt (текст, од eval/docx_tekst.py); eval/tocno/<id>.json (точни бројки од записникот, рачно проверени; null = записникот не кажува, не се споредува); eval/sporedi.py. Пуштање по pipeline-от: .venv\Scripts\python.exe -m eval.sporedi. Тековно (LLM): ЗА 25 ✅ 3 ⚠️, ПРОТИВ/ВОЗДРЖАНИ 13 ✅ 33 ⚠️, 0 погрешни, 0 пропуштени.
 
 ## Пуштање (Windows, PowerShell)
 - Python: .venv\Scripts\python.exe (секогаш преку оваа патека, не преку activate)
@@ -53,8 +53,8 @@ Whisper транскрипт → LLM корекција (проверена во
 8. (по демото) glossary.build пука ако нема data/recnik/opstini/<општина>.json. Треба да продолжи само со општиот речник и дневниот ред и да додаде знаме „нема речник за општината“. За демото не е проблем: седниците се само од Берово, Битола и Аеродром.
 
 ## Следни чекори
-1. Поправки 1–7
-2. eval/: автоматска споредба на гласањата со официјалните записници
+1. ✅ Поправки 1–7 (5 и 8 по демото)
+2. ✅ eval/: автоматска споредба на гласањата со официјалните записници
 3. Нацрт-записник .docx од rezultat.json
 4. Веб апликација: листа седници → екран со текст, гласања, знамиња и ▶ до видеото → преземи .docx
 5. Тест со Gemma 4 31B
