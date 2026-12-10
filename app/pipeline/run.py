@@ -9,7 +9,7 @@ import json
 import os
 import sys
 
-from . import correct, flags, glossary, transcript, votes, llm
+from . import correct, diskusija, flags, glossary, transcript, votes, llm
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "..", "data")
 
@@ -45,6 +45,8 @@ def process(session_id: str, on_progress=print) -> dict:
                    "glasanja": [v["ts"] for v in it["glasanja"]]} for it in items],
         "oznaki": fl,
     }
+    # резиме на дискусијата по точка (LLM нацрт, проверен во код); со LLM_MOCK=1 -> празно
+    result["diskusii"] = diskusija.napravi(result, g, on_progress=on_progress)
     with open(os.path.join(folder, "rezultat.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
     return result

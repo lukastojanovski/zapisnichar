@@ -7,3 +7,6 @@ __pycache__/
 *.mp4
 *.m4a
 data/sednici/*/rezultat.json
+data/sednici/*/nacrt*.docx
+# Word привремени датотеки (кога е отворен документ)
+~$*

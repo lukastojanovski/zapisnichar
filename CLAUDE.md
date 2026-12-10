@@ -25,6 +25,8 @@ Whisper транскрипт → LLM корекција (проверена во
 - app/pipeline/verify.py: прифаќа или одбива секоја промена (бришење, додавање, бројки, сличност, буџет 25% по ред)
 - app/pipeline/votes.py: гласања (ЗА/ПРОТИВ/ВОЗДРЖАНИ со цитат и време), присутни, точки
 - app/pipeline/flags.py: знамиња A–E со важност visoka/sredna/niska
+- app/pipeline/diskusija.py: резиме на дискусијата по точка (LLM нацрт, DISK_MODEL); кодот проверува дали секое име и бројка ги има во снимката; без бројки за гласање. Само: python -m app.pipeline.diskusija <id> [точки]
+- app/nacrt.py: нацрт-записник data/sednici/<id>/nacrt.docx од rezultat.json по шаблон (без LLM); црвено = мора, жолто = провери; AI дискусијата означена „нацрт од AI“. Пуштање по pipeline-от: .venv\Scripts\python.exe -m app.nacrt
 - data/sednici/<id>/: meta.json, dneven_red.txt, transkript.txt (влез, не се менуваат освен со нов Whisper); rezultat.json (излез, во .gitignore)
 - whisper_transkript.py: Whisper large-v3-turbo + VEZILKA MK LoRA, локално на RTX 4060 (не е дел од pipeline-от). Пуштање: .venv\Scripts\python.exe whisper_transkript.py <аудио.wav> <излез.txt>. Сече во најтивкиот момент меѓу 24 и 30 сек (пауза), не на точно 30 сек, за да не пресече збор. Аудиото е во C:\Users\lukas\<id>.wav
 - eval/: споредба со официјални записници. eval/zapisnici/<id>.docx (официјален записник) и .txt (текст, од eval/docx_tekst.py); eval/tocno/<id>.json (точни бројки од записникот, рачно проверени; null = записникот не кажува, не се споредува); eval/sporedi.py. Пуштање по pipeline-от: .venv\Scripts\python.exe -m eval.sporedi. Тековно (LLM): ЗА 25 ✅ 3 ⚠️, ПРОТИВ/ВОЗДРЖАНИ 13 ✅ 33 ⚠️, 0 погрешни, 0 пропуштени.
@@ -33,6 +35,7 @@ Whisper транскрипт → LLM корекција (проверена во
 - Python: .venv\Scripts\python.exe (секогаш преку оваа патека, не преку activate)
 - Mock: $env:LLM_MOCK="1"; .venv\Scripts\python.exe -m app.pipeline.run berovo12 bitola10 aerodrom15
 - Со LLM: $env:LLM_MOCK="0"; истата команда. LLM_BASE_URL, LLM_API_KEY, LLM_MODEL се веќе поставени во околината (setx). Тековно: gpt-4.1-mini за тест; на хакатонот Gemma 4 31B преку VEZILKA.
+- Резиме на дискусијата: DISK_MODEL (тековно gpt-6.2-sol, setx); DISK_API_KEY и DISK_BASE_URL ако ги нема -> LLM_*. gpt-6.x не прифаќа temperature=0 (llm.py го изоставува).
 
 ## Очекувани резултати (регресиски тест)
 По секоја промена ова мора да важи и со mock и со LLM:
@@ -55,7 +58,7 @@ Whisper транскрипт → LLM корекција (проверена во
 ## Следни чекори
 1. ✅ Поправки 1–7 (5 и 8 по демото)
 2. ✅ eval/: автоматска споредба на гласањата со официјалните записници
-3. Нацрт-записник .docx од rezultat.json
+3. ✅ Нацрт-записник .docx од rezultat.json, со AI дискусија (gpt-6.2-sol)
 4. Веб апликација: листа седници → екран со текст, гласања, знамиња и ▶ до видеото → преземи .docx
 5. Тест со Gemma 4 31B
 6. (ако има време) „Прашај ја седницата“ со цитати
