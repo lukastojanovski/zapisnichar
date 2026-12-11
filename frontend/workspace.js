@@ -411,6 +411,23 @@ export function openWorkspace(root, id, rez, opts = {}) {
     });
   }
 
+  /** „Друго…“ кај гласање пред точките: сопствен опис, во popover наместо прозорецот на прелистувачот. */
+  function askPredmet(anchor, i, v) {
+    popover(anchor, (close) => {
+      const inp = h("input", { class: "text-in", type: "text", autocomplete: "off", value: v.predmet || "", maxlength: 200,
+        placeholder: "пр. Измена на редоследот на точките", "aria-label": "За што беше гласањето", autofocus: true });
+      const save = () => {
+        const val = inp.value.trim();
+        if (!val) { inp.focus(); return; }
+        store.update((iz) => setVote(iz, i, { predmet: val }));
+        close();
+      };
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+      return [h("h3", {}, `За што беше гласањето, ${v.ts}`), inp,
+        h("div", { class: "pop-actions" }, h("button", { class: "btn btn-ghost", onClick: close }, "Откажи"), h("button", { class: "btn btn-primary", onClick: save }, "Зачувај"))];
+    });
+  }
+
   function timeField(key, label) {
     const val = store.izmeni[key] || "";
     const inp = h("input", { type: "time", class: "time-in" + (val ? " filled" : ""), value: val, "aria-label": label });
@@ -502,7 +519,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
           h("option", { value: "__other" }, "Друго…"));
         sel.addEventListener("change", () => {
           let val = sel.value;
-          if (val === "__other") { val = (window.prompt("За што беше гласањето?", v.predmet || "") || "").trim(); if (!val) { sel.value = v.predmet || ""; return; } }
+          if (val === "__other") { sel.value = v.predmet || ""; askPredmet(sel, i, v); return; }
           store.update((iz2) => setVote(iz2, i, { predmet: val }));
         });
         sec.append(h("div", { class: "ui" }, sel), voteSentence(i));
