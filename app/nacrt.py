@@ -67,6 +67,10 @@ def primeni_izmeni(rez: dict, izmeni: dict | None) -> dict:
     return rez
 
 
+AI_NAPOMENA = ("Напомена: ова резиме го напиша вештачка интелигенција и е само ориентационо. "
+               "Записничарот задолжително треба да го провери со снимката и да го измени пред да го одобри.")
+
+
 class Zapisnik:
     """Го гради документот; finalno=True -> чист записник без бои и ознаки."""
 
@@ -195,6 +199,18 @@ class Zapisnik:
                 g = next(g for g in slobodni if g["ts"] == ts)
                 slobodni.remove(g)
                 po_tocka[t["n"]].append(g)
+        d0 = next((d for d in rez.get("diskusii", []) if d["n"] == 0), None)
+        if d0 and not d0["nema"]:
+            self.para()
+            self.tekst(self.para(), "Дискусија по дневниот ред", bold=True)
+            if not self.f and not d0.get("rucno"):
+                self.tekst(self.para(), f"Нацрт од AI ({d0['model']}), провери со снимката {d0['od']}–{d0['do']}",
+                           italic=True, siv=True)
+                self.popolni(self.para(), AI_NAPOMENA, "sredna")
+            self.tekst(self.para(), d0["tekst"])
+            if not self.f:
+                for problem in d0["proverka"]:
+                    self.popolni(self.para(), f"[Провери: {problem}]", "sredna")
         if slobodni:
             self.para()
             self.tekst(self.para(), "Гласања пред точките (записници, дополнувања, дневен ред)", bold=True)
@@ -228,6 +244,7 @@ class Zapisnik:
                 if not self.f and not d.get("rucno"):
                     self.tekst(self.para(), f"Дискусија — нацрт од AI ({d['model']}), провери со снимката "
                                             f"{d['od']}–{d['do']}", italic=True, siv=True)
+                    self.popolni(self.para(), AI_NAPOMENA, "sredna")
                 self.tekst(self.para(), "Немаше дискусија по оваа точка." if d["nema"] else d["tekst"])
                 if not self.f:
                     for problem in d["proverka"]:

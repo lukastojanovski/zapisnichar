@@ -65,6 +65,26 @@ def segment(rez: dict, n: int) -> tuple[str, str, str] | None:
     return del_[0]["ts"], del_[-1]["ts"], "\n".join(f"[{l['ts']}] {l['text']}" for l in del_)
 
 
+def segment_pred(rez: dict) -> tuple[str, str, str] | None:
+    """Делот пред точките (n=0): од отворањето до последното гласање пред првата точка.
+
+    Тука е дискусијата по дневниот ред (предлози за дополнување, процедурални прашања).
+    """
+    linii = rez["linii"]
+    prva = min((t["ts"] for t in rez["tocki"] if t["ts"]), default=None)
+    pred = [g["ts"] for g in rez["glasanja"] if prva is None or g["ts"] < prva]
+    if not linii or not pred:
+        return None
+    do = max(i for i, l in enumerate(linii) if l["ts"] == max(pred)) + 1
+    del_ = linii[:do]
+    return del_[0]["ts"], del_[-1]["ts"], "\n".join(f"[{l['ts']}] {l['text']}" for l in del_)
+
+
+PRED_UPATSTVO = ("ОВА Е ДЕЛОТ ПРЕД ТОЧКИТЕ (дискусија по дневниот ред): опиши кој предложил дополнување или "
+                 "измена на дневниот ред и со кое образложение, кој реплицирал и што одговорил претседавачот. "
+                 "Може до 12 реченици ако дискусијата е долга. Без резултати од гласањата.")
+
+
 def proveri(rezime: str, izvor: str, g: dict) -> list[str]:
     """Бројки и имиња во резимето што ги нема во текстот на точката (ниту во речникот)."""
     problemi = []
@@ -87,6 +107,15 @@ def napravi(rez: dict, g: dict, tocki: list[int] | None = None, on_progress=prin
         return []
     system = system_prompt(g)
     out = []
+    seg = segment_pred(rez) if (not tocki or 0 in tocki) else None
+    if seg:
+        od, do, izvor = seg
+        on_progress(f"Дискусија: пред точките ({od}–{do})")
+        tekst = llm.chat(system, f"{PRED_UPATSTVO}\n\nТРАНСКРИПТ:\n{izvor}", prefix="DISK").strip()
+        nema = tekst.strip(" .").upper() == NEMA
+        out.append({"n": 0, "od": od, "do": do, "tekst": "" if nema else tekst, "nema": nema,
+                    "proverka": [] if nema else proveri(tekst, izvor, g),
+                    "model": os.environ.get("DISK_MODEL") or os.environ.get("LLM_MODEL")})
     for t in rez["tocki"]:
         if tocki and t["n"] not in tocki:
             continue

@@ -418,6 +418,8 @@ export function openWorkspace(root, id, rez, opts = {}) {
     return inp;
   }
 
+  const AI_NOTE = "Ова резиме го напиша вештачка интелигенција и е само ориентационо. Записничарот задолжително треба да го провери со снимката и да го измени пред да го одобри.";
+  const aiNote = () => h("p", { class: "ai-note" }, AI_NOTE);
   function discussion(t) {
     const d = (rez.diskusii || []).find((x) => x.n === t.n);
     const edited = (store.izmeni.diskusii || {})[String(t.n)];
@@ -446,7 +448,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
     }
     if (state === "draft" && d.nema) {
       box.classList.add("none");
-      box.append(h("div", { class: "ai-head" }, h("b", {}, "Нацрт од AI: немаше дискусија"), tsBtn(d.od, "почеток на точката")),
+      box.append(h("div", { class: "ai-head" }, h("b", {}, "Нацрт од AI: немаше дискусија"), tsBtn(d.od, "почеток на точката")), aiNote(),
         h("p", {}, "Немаше дискусија по оваа точка."),
         h("div", { class: "ai-actions" },
           h("button", { class: "btn btn-primary", onClick: () => setText("") }, "Прифати"),
@@ -454,7 +456,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
       return box;
     }
     if (state === "draft") {
-      box.append(h("div", { class: "ai-head" }, h("span", {}, h("b", {}, "Нацрт од AI, провери"), ` (${d.model})`), tsBtn(d.od, "почеток на точката")),
+      box.append(h("div", { class: "ai-head" }, h("span", {}, h("b", {}, "Нацрт од AI, провери"), ` (${d.model})`), tsBtn(d.od, "почеток на точката")), aiNote(),
         h("p", {}, d.tekst),
         ...(d.proverka || []).map((p) => h("div", { class: "ai-warn" }, "Провери: ", p)),
         h("div", { class: "ai-actions" },
@@ -484,6 +486,9 @@ export function openWorkspace(root, id, rez, opts = {}) {
       h("p", {}, "Седницата започна во ", timeField("pocetok", "Почеток на седницата"), " часот. На седницата присуствуваа ", attBtn, " советници.",
         rez.prisutni.ts ? [" ", tsBtn(rez.prisutni.ts, "присутни")] : null),
       iz.prisutni_iminja ? h("p", { class: "att-names" }, "Присутни: ", iz.prisutni_iminja.join(", "), ". Отсутни: ", absent && absent.length ? absent.join(", ") : "нема", ".") : null);
+
+    if ((rez.diskusii || []).some((x) => x.n === 0))
+      paper.append(h("section", {}, h("h2", {}, "Дискусија по дневниот ред"), discussion({ n: 0, ts: rez.linii[0] && rez.linii[0].ts })));
 
     if (assign.pre.length) {
       const sec = h("section", {}, h("h2", {}, "Гласања пред точките"));
