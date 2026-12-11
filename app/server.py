@@ -82,10 +82,12 @@ def lista():
         out.append({"id": sid, **r["meta"], "vid": r.get("vid", "gotova"),
                     "glasanja": len(r["glasanja"]), "tocki": len(r["tocki"]),
                     "znaminja": {v: z.count(v) for v in ("visoka", "sredna", "niska")}})
+    sed = sednici()
     for x in isecoci.lista():
         m = (isecoci.sec(x["do"]) - isecoci.sec(x["od"]) + 30) // 60
         out.append({"id": x["id"], "vid": "isecok", "ime": x["naslov"], "opis": x["opis"],
-                    "trae": f"{m} мин ({x['od']}–{x['do']})"})
+                    "trae": f"{m} мин ({x['od']}–{x['do']})", "min": m,
+                    "opstina": sed.get(x["sednica"], {}).get("meta", {}).get("opstina")})
     return out
 
 

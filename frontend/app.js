@@ -65,31 +65,34 @@ const OPSTINI = {
   bitola: { ime: "Битола", grb: "img/grb-bitola.png" },
 };
 
-function liveRow(s) {
-  return h("article", { class: "reg-row" },
-    h("div", {}, h("h3", {}, s.ime), h("div", { class: "reg-meta num" },
-      h("span", {}, `Исечок од ${s.trae || "неколку минути"}`), h("span", {}, "Се обработува додека гледате"))),
-    h("div", { class: "reg-state" }, h("span", {}, s.opis || "Транскриптот е готов; поправката, гласањата и резимето се прават сега.")),
-    h("div", { class: "reg-actions" }, h("a", { class: "btn btn-outline", href: `#/live/${s.id}` }, icon("live", 18), "Обработи во живо")));
+/** „Пробај во живо“: плочка = еден клик до обработката. Општина + грб, краток наслов, траење. */
+function liveTile(s) {
+  const o = OPSTINI[s.opstina] || { ime: (s.ime.split(":")[0] || "").trim() };
+  const t = (s.ime.split(":").slice(1).join(":") || s.ime).trim();
+  return h("a", { class: "live-tile", href: `#/live/${s.id}`, "aria-label": `Обработи во живо: ${s.ime}, ${s.min || ""} минути` },
+    h("span", { class: "lt-top" },
+      o.grb ? h("img", { src: o.grb, alt: "", width: 22, height: 30, decoding: "async" }) : null,
+      h("span", {}, o.ime), h("span", { class: "lt-min num" }, `${s.min || "?"} мин`)),
+    h("b", { class: "lt-title" }, t.charAt(0).toUpperCase() + t.slice(1)),
+    h("span", { class: "lt-go" }, icon("play", 16), "Обработи во живо"));
 }
 
-/** „Точност“: бројките од eval/ (споредба со официјалните записници), по седница. */
+/** „Точност“: бројките од eval/ (споредба со официјалните записници), по седница; најпросто: точни · flag · погрешни. */
 function accuracy(t) {
-  const sum = (k, i) => t.sednici.reduce((a, s) => a + s[k][i], 0);
-  const cell = ([ok, flag, all]) => h("td", { class: "num" }, h("b", {}, `${ok}`), ` од ${all}`,
-    flag ? h("span", { class: "acc-flag" }, ` · ${flag} со знаме`) : null);
+  const row = (s) => {
+    const ok = s.za[0] + s.pv[0], flag = s.za[1] + s.pv[1], wrong = s.za[2] + s.pv[2] - ok - flag;
+    return h("tr", {},
+      h("th", { scope: "row" }, s.ime, s.nova ? h("span", { class: "acc-new" }, "нова") : null),
+      h("td", { class: "num" }, h("b", {}, ok)), h("td", { class: "num acc-flag" }, flag), h("td", { class: "num" }, h("b", {}, wrong)));
+  };
   return h("section", { "aria-labelledby": "h-acc" },
     h("h2", { id: "h-acc" }, "Точност"),
-    h("p", { class: "acc-lede" }, "Бројките на апликацијата споредени со официјалните записници. Секоја бројка е или точна, или означена за пополнување: ",
-      h("b", {}, `погрешни: ${sum("za", 2) + sum("pv", 2) - sum("za", 0) - sum("pv", 0) - sum("za", 1) - sum("pv", 1)}`), "."),
+    h("p", { class: "acc-lede" }, "Секоја бројка ја споредивме со официјалниот записник."),
     h("div", { class: "acc-wrap" }, h("table", { class: "acc" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Седница"), h("th", {}, "Гласови ЗА"), h("th", {}, "ПРОТИВ и ВОЗДРЖАНИ"))),
-      h("tbody", {}, ...t.sednici.map((s) => h("tr", {},
-        h("th", { scope: "row" }, s.ime, s.nova ? h("span", { class: "acc-new" }, "нова") : null,
-          s.napomena ? h("small", {}, s.napomena) : null),
-        cell(s.za), cell(s.pv)))))),
-    h("p", { class: "acc-note" }, "„Со знаме“: бројката не е изговорена во снимката (пр. „едногласно“, „нема“), па програмата не ја погодува, туку ја бара од записничарот. ",
-      "Три седници се користени при развојот на правилата; „нова“ е тестирана без нивно менување."));
+      h("thead", {}, h("tr", {}, h("th", {}, "Седница"), h("th", {}, "Точни"), h("th", {}, "Flag"), h("th", {}, "Погрешни"))),
+      h("tbody", {}, ...t.sednici.map(row)))),
+    h("p", { class: "acc-note" }, h("b", {}, "Flag"), ": бројката не е изговорена на седницата, па апликацијата не ја погодува, туку ја прашува записничарот. ",
+      h("b", {}, "Нова"), ": седница што апликацијата не ја видела при развојот (30 секунди од неа беа повторно транскрибирани)."));
 }
 
 async function home() {
@@ -100,31 +103,30 @@ async function home() {
   const ready = list.filter((s) => (s.vid || "gotova") === "gotova");
   const novi = new Set(((tocnost && tocnost.sednici) || []).filter((x) => x.nova).map((x) => x.id));
   const clips = list.filter((s) => s.vid === "isecok");
-  const votes = ready.reduce((a, s) => a + s.glasanja, 0);
   document.title = "Записничар";
   app.replaceChildren(h("div", { class: "home" },
     h("header", { class: "home-head" }, h("div", { class: "wrap" },
       h("div", { class: "home-lede" },
         h("h1", { class: "wordmark" }, "Записничар"),
-        h("p", {}, "AI алатка за записници од седници на општински совети.")),
-      h("p", { class: "home-proof num" },
-        h("b", {}, `${ready.length} седници`), ` · ${votes} гласања споредени со записниците · `, h("b", {}, "0 погрешни бројки")))),
+        h("p", {}, "AI алатка за записници од седници на општински совети.")))),
     h("main", {}, h("div", { class: "wrap" },
       h("section", { "aria-labelledby": "h-sed" },
         h("h2", { id: "h-sed" }, "Обработени седници на општински совети"),
         h("p", { class: "sec-lede" }, "Отворете седница: видеото, записникот и проверките се на едно место."),
         h("div", { class: "folders" }, ...ready.map((s) => sessionRow(s, novi.has(s.id))))),
-      tocnost ? accuracy(tocnost) : null,
-      clips.length ? h("section", { "aria-labelledby": "h-live" },
-        h("h2", { id: "h-live" }, "Пробај во живо"),
-        h("div", { class: "register live-list" }, ...clips.map(liveRow))) : null,
+      clips.length ? h("section", { class: "live-band", "aria-labelledby": "h-live" },
+        h("div", { class: "live-head" },
+          h("h2", { id: "h-live" }, h("span", { class: "live-dot", "aria-hidden": "true" }), "Пробај во живо"),
+          h("p", {}, "Изберете исечок. За околу 30 секунди AI го прави записникот за него пред вас.")),
+        h("div", { class: "live-tiles" }, ...clips.map(liveTile))) : null,
       h("section", { "aria-labelledby": "h-how" },
         h("h2", { id: "h-how" }, "Како работи"),
         h("ol", { class: "steps" },
           h("li", {}, h("b", {}, "Снимка"), h("span", {}, "Видеото од седницата на советот, од YouTube.")),
           h("li", {}, h("b", {}, "Транскрипт"), h("span", {}, "Говорот станува текст со време на секој ред; грешките ги поправа AI, а секоја поправка ја проверува кодот.")),
           h("li", {}, h("b", {}, "Проверки"), h("span", {}, "Бројките се вадат по правила. Што не е кажано, програмата го прашува вас.")),
-          h("li", {}, h("b", {}, "Записник"), h("span", {}, "Преземате Word документ: нацрт со бои или финален, чист.")))))),
+          h("li", {}, h("b", {}, "Записник"), h("span", {}, "Преземате Word документ: нацрт со бои или финален, чист.")))),
+      tocnost ? accuracy(tocnost) : null)),
     h("footer", { class: "home-foot" }, h("div", { class: "wrap" },
       h("p", {}, "VEZILKA хакатон, ФИНКИ, декември 2026. Снимките се јавни седници на општинските совети."),
       h("p", { class: "credits" }, "Грбовите на општините: Wikimedia Commons (",
