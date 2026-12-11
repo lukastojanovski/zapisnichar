@@ -1,15 +1,17 @@
-// Промените на записничарот: во прелистувачот (localStorage), по седница. Со враќање назад.
+// Промените на записничарот: САМО во меморијата на страницата (ништо не се зачувува; по освежување/рестарт сè е од почеток), по седница. Со враќање назад.
 //   zapisnichar:izmeni:<id>    -> izmeni (се праќа на серверот при преземање)
 //   zapisnichar:proverki:<id>  -> {status: {<клуч>: "done"|"skipped"}, summary: {total, open}}
 
 const K_IZM = (id) => `zapisnichar:izmeni:${id}`;
 const K_PRO = (id) => `zapisnichar:proverki:${id}`;
 
+const MEM = new Map();
+
 function read(key, fallback) {
-  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+  return MEM.has(key) ? JSON.parse(MEM.get(key)) : fallback;
 }
 function write(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+  MEM.set(key, JSON.stringify(value)); return true;
 }
 
 export function summaryOf(id) {

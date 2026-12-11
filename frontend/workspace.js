@@ -51,7 +51,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
     head.replaceChildren(
       h("a", { class: "back", href: "#/", "aria-label": "Назад кон седниците" }, icon("back", 20), h("span", {}, "Седници")),
       h("div", { class: "ws-title" }, h("b", {}, rez.meta.ime), h("span", { class: "num" }, `${fmtDate(rez.meta.datum)}, ${plural(rez.tocki.length, "точка", "точки")}`)),
-      h("span", { class: "saved" }, icon("check", 16, 2.4), "Зачувано во прелистувачот"),
+      h("span", { class: "saved" }, icon("check", 16, 2.4), "Не се зачувува: по освежување сè е од почеток"),
       h("button", { class: "btn undo", disabled: !store.canUndo(), onClick: () => store.undo() }, icon("undo", 18), "Врати"),
       h("button", { class: "btn dl", onClick: openDownload }, icon("down", 18), h("span", {}, isPhone() ? "Преземи" : "Преземи записник")));
   }
