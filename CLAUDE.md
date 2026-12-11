@@ -33,6 +33,8 @@ Whisper транскрипт → LLM корекција (проверена во
 - render.yaml: deploy на Render (еден Web Service, free); LLM_API_KEY се внесува во Render Dashboard, не во Git
 - data/sednici/<id>/: meta.json, dneven_red.txt, transkript.txt (влез, не се менуваат освен со нов Whisper); rezultat.json (излез, во .gitignore)
 - whisper_transkript.py: Whisper large-v3-turbo + VEZILKA MK LoRA, локално на RTX 4060 (не е дел од pipeline-от). Пуштање: .venv\Scripts\python.exe whisper_transkript.py <аудио.wav> <излез.txt>. Сече во најтивкиот момент меѓу 24 и 30 сек (пауза), не на точно 30 сек, за да не пресече збор. Аудиото е во C:\Users\lukas\<id>.wav
+- eval/snimi.py: регресија пред/после за правило 6 без нови LLM трошоци: `record` (ги снима LLM одговорите) пред промената, `replay` после, `sporedi` ги покажува разликите; `--data <папка>` за седници надвор од data/ (пр. нова седница). Упатство во docstring-от. Излезите во eval/snimki/ (gitignore)
+- Тест на НОВА седница (вистинската точност): Whisper -> data/sednici/<id>/ (meta.json, dneven_red.txt, transkript.txt) -> pipeline БЕЗ менување правила -> eval/tocno/<id>.json од официјалниот записник -> eval.sporedi
 - eval/: споредба со официјални записници. eval/zapisnici/<id>.docx (официјален записник) и .txt (текст, од eval/docx_tekst.py); eval/tocno/<id>.json (точни бројки од записникот, рачно проверени; null = записникот не кажува, не се споредува); eval/sporedi.py. Пуштање по pipeline-от: .venv\Scripts\python.exe -m eval.sporedi. Тековно (LLM): ЗА 25 ✅ 3 ⚠️, ПРОТИВ/ВОЗДРЖАНИ 13 ✅ 33 ⚠️, 0 погрешни, 0 пропуштени.
 
 ## Пуштање (Windows, PowerShell)

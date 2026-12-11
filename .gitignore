@@ -12,3 +12,4 @@ data/sednici/*/zapisnik_final*.docx
 data/sednici/*/izmeni.json
 # Word привремени датотеки (кога е отворен документ)
 ~$*
+eval/snimki/
