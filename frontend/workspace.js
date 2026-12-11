@@ -45,13 +45,16 @@ export function openWorkspace(root, id, rez, opts = {}) {
   const openChecks = () => checks.filter((c) => stateOf(c) !== "done");
   const redOpen = () => checks.filter((c) => c.vaznost === "visoka" && stateOf(c) !== "done");
   const summary = () => store.setSummary(checks.length, openChecks().length);
+  // дали има зачувани промени (од ова или од претходно отворање во овој прелистувач)
+  const hasChanges = () => Object.keys(store.izmeni).length > 0 || Object.keys(store.status).length > 0;
+  const fromBefore = !rez.isecok && hasChanges();
 
   // ---------- заглавие ----------
   function paintHead() {
     head.replaceChildren(
       h("a", { class: "back", href: "#/", "aria-label": "Назад кон седниците" }, icon("back", 20), h("span", {}, "Седници")),
       h("div", { class: "ws-title" }, h("b", {}, rez.meta.ime), h("span", { class: "num" }, `${fmtDate(rez.meta.datum)}, ${plural(rez.tocki.length, "точка", "точки")}`)),
-      rez.isecok ? null : h("span", { class: "saved" }, icon("check", 16, 2.4), "Зачувано во прелистувачот"),
+      rez.isecok || !hasChanges() ? null : h("span", { class: "saved" }, icon("check", 16, 2.4), "Зачувано во прелистувачот"),
       h("button", { class: "btn undo", disabled: !store.canUndo(), onClick: () => store.undo() }, icon("undo", 18), "Врати"),
       h("button", { class: "btn dl", onClick: openDownload }, icon("down", 18), h("span", {}, isPhone() ? "Преземи" : "Преземи записник")));
   }
@@ -436,8 +439,19 @@ export function openWorkspace(root, id, rez, opts = {}) {
 
   function timeField(key, label) {
     const val = store.izmeni[key] || "";
-    const inp = h("input", { type: "time", class: "time-in" + (val ? " filled" : ""), value: val, "aria-label": label, "data-need": key });
-    inp.addEventListener("change", () => store.update((iz) => { if (inp.value) iz[key] = inp.value; else delete iz[key]; }));
+    // обично текстуално поле (чч:мм), не type="time": изборникот на прелистувачот сам става тековен час
+    const inp = h("input", { type: "text", inputmode: "numeric", maxlength: "5", placeholder: "чч:мм", autocomplete: "off",
+      class: "time-in" + (val ? " filled" : ""), value: val, "aria-label": `${label} (чч:мм)`, "data-need": key });
+    inp.addEventListener("change", () => {
+      const raw = inp.value.trim();
+      if (!raw) { store.update((iz) => { delete iz[key]; }); return; }
+      const m = raw.match(/^(\d{1,2})\s*[:.,\s]?\s*(\d{2})$/);
+      const hh = m && +m[1], mm = m && +m[2];
+      if (!m || hh > 23 || mm > 59) { inp.setAttribute("aria-invalid", "true"); toast("Внесете час како 18:30"); return; }
+      inp.removeAttribute("aria-invalid");
+      const v = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+      store.update((iz) => { iz[key] = v; });
+    });
     return inp;
   }
 
@@ -558,6 +572,8 @@ export function openWorkspace(root, id, rez, opts = {}) {
     const red = redOpen().length, rest = openChecks().length - red;
     const bits = [plural(rez.glasanja.length, "гласање", "гласања"), plural(rez.tocki.length, "точка", "точки")];
     const sumBar = h("div", { class: "doc-sum" },
+      fromBefore && hasChanges() ? h("p", { class: "from-before" }, "Ова се вашите промени од претходно, зачувани во овој прелистувач. ",
+        h("button", { class: "sum-link", onClick: confirmReset }, "Почни од почеток")) : null,
       h("p", { class: "num" }, bits.join(" · "),
         red ? [" · ", h("button", { class: "sum-link must", onClick: () => setTab("checks") }, `${red} за пополнување`)] : null,
         rest ? [" · ", h("button", { class: "sum-link check", onClick: () => setTab("checks") }, `${rest} за проверка`)] : null,

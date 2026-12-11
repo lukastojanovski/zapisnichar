@@ -280,7 +280,7 @@ button:disabled { cursor: not-allowed; }
 .v.plain { background: transparent; border-bottom-color: transparent; font-weight: 400; }
 @media (hover: hover) and (pointer: fine) { .v:hover { filter: brightness(0.95); } }
 .mark-manual { font: 600 12px/1 var(--ui); color: var(--green); margin-left: 4px; white-space: nowrap; }
-.time-in { font: 700 1em var(--doc); padding: 0 4px; border: 0; border-bottom: 2px solid var(--red); background: var(--red-bg); color: var(--ink); width: 6.2em; }
+.time-in { font: 700 1em var(--doc); padding: 0 4px; border: 0; border-bottom: 2px solid var(--red); background: var(--red-bg); color: var(--ink); width: 3.6em; text-align: center; }
 .time-in.filled { border-bottom-color: var(--green); background: var(--green-bg); }
 .predmet { font: 500 15px var(--ui); height: 40px; max-width: 100%; padding: 0 8px; border: 1px solid var(--control); border-radius: var(--r); background: #fff; }
 .predmet.empty { border-color: var(--amber); border-width: 1px 1px 2px; color: var(--amber-ink); }
@@ -424,6 +424,10 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
 .sum-link.must { color: var(--red); }
 .sum-link.check { color: var(--amber-ink); }
 .doc-sum .done { color: var(--green); font-weight: 600; }
+.doc-sum .from-before { flex-basis: 100%; padding: 10px 12px; background: var(--blue-tint); color: var(--ink); }
+.doc-sum .from-before .sum-link { color: var(--blue); }
+.time-in::placeholder { color: var(--red); font-weight: 400; }
+.time-in[aria-invalid="true"] { border-bottom-color: var(--red); background: var(--red-bg); }
 .seek-row .btn { min-width: 0; }
 .acc-lede, .acc-note { max-width: 70ch; font-size: 16px; line-height: 1.5; margin: 0 0 14px; }
 .acc-note { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
