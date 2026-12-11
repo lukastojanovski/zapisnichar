@@ -69,7 +69,12 @@ def lista():
 
 @app.get("/api/sednici/{sid}")
 def detali(sid: str):
-    return edna(sid)
+    r = edna(sid)
+    # листа советници/функционери од речникот на општината — за штиклирање присутни/отсутни
+    path = os.path.join(ROOT, "data", "recnik", "opstini", f"{r['meta']['opstina']}.json")
+    o = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    return {**r, "sovetnici": o.get("sovetnici", []), "funkcioneri": o.get("funkcioneri", []),
+            "broj_sovetnici": o.get("broj_sovetnici")}
 
 
 class DocxBaranje(BaseModel):

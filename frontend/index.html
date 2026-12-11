@@ -16,6 +16,12 @@
 <p>Привремена страница (скелет) — се заменува со вистинскиот дизајн. Служи за проверка дека серверот и API-то работат.</p>
 <div id="lista">Се вчитува…</div>
 <script>
+if (location.protocol === "file:") {
+  document.getElementById("lista").innerHTML =
+    "Страницата е отворена како датотека. Пушти го серверот и отвори <b>http://127.0.0.1:8000</b>:<br>" +
+    "<code>.venv\\Scripts\\python.exe -m uvicorn app.server:app --reload</code>";
+  throw new Error("file://");
+}
 fetch("/api/sednici").then(r => r.json()).then(sednici => {
   document.getElementById("lista").innerHTML = sednici.map(s => `
     <div class="s">
