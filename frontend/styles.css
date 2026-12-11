@@ -214,6 +214,8 @@ button:disabled { cursor: not-allowed; }
 .wiz-progress .segbar span.skip { background: #E8C45E; }
 .q { font-size: var(--fs-q); line-height: 1.15; letter-spacing: -0.015em; font-weight: 700; }
 .q-sub { font-size: 17px; line-height: 1.55; color: var(--ink-soft); max-width: 58ch; }
+.q-sub.about { color: var(--ink); font-weight: 500; margin-top: -6px; }
+.vote-about { display: block; font: 600 15px/1.4 var(--ui); color: var(--ink); margin-bottom: 2px; }
 .quote { display: grid; gap: 12px; padding: 16px 18px; background: var(--paper); border: 1px solid var(--rule); }
 .quote p { font: 400 18px/1.5 var(--doc); }
 .quote .btn { justify-self: start; min-height: 44px; background: var(--blue-tint); border-color: var(--blue-line); color: var(--blue); font-weight: 600; }

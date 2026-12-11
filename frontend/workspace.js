@@ -236,6 +236,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
       if (d.vz === undefined) d.vz = v.vozdrzani != null ? String(v.vozdrzani) : "";
       inner.append(
         h("h1", { class: "q" }, "Колку советници гласаа ЗА?"),
+        h("p", { class: "q-sub about" }, voteAbout(c.vote)),
         h("div", { class: "quote" }, h("p", {}, shortQuote(v.citat, isPhone())),
           h("button", { class: "btn", onClick: () => seek(c.ts) }, icon("play", 14), `Слушни од ${c.ts}`)));
       const za = numInput(d, "za", "ЗА", true, P);
@@ -271,7 +272,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
         h("p", { class: "q-sub" }, `Кај ${plural(c.votes.length, "гласање", "гласања")} тоа не е кажано во снимката. Слушнете ако не сте сигурни.`),
         h("div", { class: "vote-list" }, ...c.votes.map((i) => {
           const v = vote(rez, store.izmeni, i);
-          return h("div", {}, tsBtn(v.ts), h("p", {}, shortQuote(v.citat, true)));
+          return h("div", {}, tsBtn(v.ts), h("div", {}, h("b", { class: "vote-about" }, voteAbout(i, true)), h("p", {}, shortQuote(v.citat, true))));
         })));
       confirm = {
         label: "Потврди „нема“", ok: () => true,
@@ -294,8 +295,9 @@ export function openWorkspace(root, id, rez, opts = {}) {
         h("h1", { class: "q" }, "Гласале помалку советници отколку што беа присутни"),
         h("p", { class: "q-sub" }, c.flag.poraka),
         h("div", { class: "vote-list" }, ...[...new Set(times)].map((ts) => {
-          const g = rez.glasanja.find((x) => x.ts === ts);
-          return h("div", {}, tsBtn(ts), h("p", {}, g ? shortQuote(g.citat, true) : ""));
+          const gi = rez.glasanja.findIndex((x) => x.ts === ts);
+          const g = rez.glasanja[gi];
+          return h("div", {}, tsBtn(ts), h("div", {}, gi >= 0 ? h("b", { class: "vote-about" }, voteAbout(gi, true)) : null, h("p", {}, g ? shortQuote(g.citat, true) : "")));
         })),
         h("p", { class: "q-sub" }, "Ако во цитатот се кажани отсутни или изземени, сè е во ред."));
       confirm = { label: "Во ред", ok: () => true, run: () => { store.update((iz, st) => { st[c.key] = "done"; }); go(idx + 1); } };
@@ -317,6 +319,15 @@ export function openWorkspace(root, id, rez, opts = {}) {
       if (e.key === "Enter" && !e.shiftKey && e.target.tagName !== "BUTTON" && confirm.ok()) { e.preventDefault(); ui.enterAnim = false; confirm.run(); }
     });
     return wrap;
+  }
+  /** За што е гласањето i: точка со наслов, или гласање пред точките (со избраниот предмет). */
+  function voteAbout(i, short = false) {
+    const t = rez.tocki.find((x) => (assign.perItem[x.n] || []).includes(i));
+    if (t) return short ? `Точка ${t.n}` : `Точка ${t.n}: ${t.naslov}`;
+    const p = vote(rez, store.izmeni, i).predmet;
+    if (short) return "Пред точките";
+    const k = assign.pre.indexOf(i) + 1;
+    return p ? `Гласање пред точките: ${p}` : `Гласање пред точките (${k}. од ${assign.pre.length}): дневен ред, записник или дополнување`;
   }
   function assignVotesFlat() { return [...assign.pre, ...rez.tocki.flatMap((t) => assign.perItem[t.n] || [])].sort((a, b) => a - b); }
 
