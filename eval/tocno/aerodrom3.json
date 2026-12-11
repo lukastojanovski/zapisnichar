@@ -1,0 +1,17 @@
+{
+  "sednica": "aerodrom3",
+  "izvor": "eval/zapisnici/aerodrom3.docx",
+  "napomena": "„нема“ = 0. Holdout: правилата не се менувани за оваа седница.",
+  "pred_tockite": [
+    {"opis": "дополнување: договор за донација", "za": 16, "protiv": 0, "vozdrzani": 0},
+    {"opis": "дополнување: меѓуопштинска соработка", "za": 16, "protiv": 0, "vozdrzani": 0},
+    {"opis": "дополнување: баратели на азил (не е усвоен)", "za": 5, "protiv": 0, "vozdrzani": 0},
+    {"opis": "дневен ред со дополнувањето", "za": 16, "protiv": 0, "vozdrzani": 0},
+    {"opis": "редослед: дополнителните точки последни (член 61)", "za": 16, "protiv": 0, "vozdrzani": 0}
+  ],
+  "tocki": [
+    {"n": 1, "za": 22, "protiv": 0, "vozdrzani": 0},
+    {"n": 2, "za": 27, "protiv": 0, "vozdrzani": 0},
+    {"n": 3, "za": 16, "protiv": 0, "vozdrzani": 0}
+  ]
+}
