@@ -122,7 +122,6 @@ button:disabled { cursor: not-allowed; }
 .segbar span.on { background: var(--green); }
 .reg-actions { display: flex; gap: 8px; }
 .reg-actions .btn-primary { min-width: 120px; }
-.live-list .reg-row { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) auto; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .steps li { border-top: 2px solid var(--ink); padding-top: 14px; display: grid; gap: 6px; align-content: start; }
 .steps b { font-size: 17px; }
@@ -363,7 +362,7 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
   .home-lede { grid-template-columns: 1fr; gap: 14px; }
   .home main { padding: 28px 16px 48px; }
   .reg-row { grid-template-columns: 1fr; padding: 16px; gap: 12px; }
-  .reg-actions .btn-primary { flex: 1; }
+  .reg-actions .btn-primary, .live-list .reg-actions .btn { flex: 1; }
   .steps { grid-template-columns: 1fr 1fr; gap: 18px; }
   .home-foot { padding: 0 16px calc(28px + var(--safe-b)); }
 
