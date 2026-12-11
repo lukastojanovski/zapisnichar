@@ -54,8 +54,8 @@ function sessionRow(s) {
 function liveRow(s) {
   return h("article", { class: "reg-row" },
     h("div", {}, h("h3", {}, s.ime), h("div", { class: "reg-meta num" },
-      h("span", {}, `Исечок од ${s.trae || "неколку минути"}`), h("span", {}, s.obraboteno ? "Веќе обработен" : "Се обработува додека гледате"))),
-    h("div", { class: "reg-state" }, h("span", {}, "Транскриптот е готов; поправката, гласањата и резимето се прават сега.")),
+      h("span", {}, `Исечок од ${s.trae || "неколку минути"}`), h("span", {}, "Се обработува додека гледате"))),
+    h("div", { class: "reg-state" }, h("span", {}, s.opis || "Транскриптот е готов; поправката, гласањата и резимето се прават сега.")),
     h("div", { class: "reg-actions" }, h("a", { class: "btn btn-outline", href: `#/live/${s.id}` }, icon("live", 18), "Обработи во живо")));
 }
 

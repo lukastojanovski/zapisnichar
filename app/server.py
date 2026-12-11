@@ -13,6 +13,7 @@ API:
     GET  /api/sednici/{id}                  -> целиот резултат (текст, гласања, точки, знамиња, дискусии)
     POST /api/sednici/{id}/docx             -> .docx; тело: {"izmeni": {...}, "finalno": false}
     GET  /api/sednici/{id}/docx?finalno=0   -> .docx без промени (за брз линк)
+    GET  /api/isecoci/{id}/obrabotka        -> SSE: обработка на исечок во живо (data/isecoci.json)
 """
 import json
 import mimetypes
@@ -25,11 +26,14 @@ mimetypes.add_type("text/css", ".css")
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+import queue
+import threading
+
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import nacrt
+from . import isecoci, nacrt
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 DEMO = os.path.join(ROOT, "demo")
@@ -78,7 +82,57 @@ def lista():
         out.append({"id": sid, **r["meta"], "vid": r.get("vid", "gotova"),
                     "glasanja": len(r["glasanja"]), "tocki": len(r["tocki"]),
                     "znaminja": {v: z.count(v) for v in ("visoka", "sredna", "niska")}})
+    for x in isecoci.lista():
+        m = (isecoci.sec(x["do"]) - isecoci.sec(x["od"]) + 30) // 60
+        out.append({"id": x["id"], "vid": "isecok", "ime": x["naslov"], "opis": x["opis"],
+                    "trae": f"{m} мин ({x['od']}–{x['do']})"})
     return out
+
+
+# ---------- „Пробај во живо“ ----------
+# Исечоците не се чуваат никаде: секое пуштање е нова обработка, резултатот го има само страницата.
+ZAKLUC = threading.Lock()        # една обработка во исто време (LLM трошоци / бесплатен сервер)
+
+
+@app.get("/api/isecoci/{iid}/obrabotka")
+def obrabotka(iid: str):
+    x = isecoci.najdi(iid)
+    if x is None:
+        raise HTTPException(404, f"Нема исечок „{iid}“")
+
+    def nastan(**d):
+        return f"data: {json.dumps(d, ensure_ascii=False)}\n\n"
+
+    def tek():
+        if not ZAKLUC.acquire(blocking=False):
+            yield nastan(greska="Друг исечок се обработува во моментов. Обидете се за минута.")
+            return
+        try:
+            q: queue.Queue = queue.Queue()
+            def rabota():
+                try:
+                    q.put(("gotovo", isecoci.obrabotka(x, lambda c, p: q.put(("cekor", (c, p))))))
+                except Exception as e:  # LLM недостапен, клуч, мрежа…
+                    q.put(("greska", str(e)))
+            threading.Thread(target=rabota, daemon=True).start()
+            while True:
+                try:
+                    vid, d = q.get(timeout=10)
+                except queue.Empty:
+                    yield ": ping\n\n"  # да не се прекине врската
+                    continue
+                if vid == "cekor":
+                    yield nastan(cekor=d[0], poraka=d[1])
+                elif vid == "gotovo":
+                    yield nastan(gotovo=True, rezultat=d)
+                    return
+                else:
+                    yield nastan(greska=d)
+                    return
+        finally:
+            ZAKLUC.release()
+
+    return StreamingResponse(tek(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @app.get("/api/sednici/{sid}")
@@ -94,6 +148,7 @@ def detali(sid: str):
 class DocxBaranje(BaseModel):
     izmeni: dict | None = None
     finalno: bool = False
+    rezultat: dict | None = None  # само за исечок: серверот не го чува, го праќа страницата
 
 
 def docx_odgovor(sid: str, r: dict, izmeni: dict | None, finalno: bool) -> Response:
@@ -108,6 +163,8 @@ def docx_odgovor(sid: str, r: dict, izmeni: dict | None, finalno: bool) -> Respo
 
 @app.post("/api/sednici/{sid}/docx")
 def docx_post(sid: str, b: DocxBaranje):
+    if isecoci.najdi(sid) and b.rezultat and b.rezultat.get("isecok"):
+        return docx_odgovor(sid, b.rezultat, b.izmeni, b.finalno)
     return docx_odgovor(sid, edna(sid), b.izmeni, b.finalno)
 
 

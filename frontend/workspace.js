@@ -504,7 +504,13 @@ export function openWorkspace(root, id, rez, opts = {}) {
     const attBtn = h("button", { class: "v " + (P == null ? "missing" : iz.prisutni != null ? "manual" : ""),
       onClick: () => { const c = checks.find((x) => x.kind === "attendance"); if (c) { ui.step = c.key; ui.enterAnim = true; setTab("checks"); } else editAttendance(); },
       "aria-label": "Број на присутни, промени", "data-need": "prisutni" }, P == null ? "___" : String(P));
-    const paper = h("article", { class: "paper", "aria-label": "Нацрт-записник" },
+    const ise = !!rez.isecok;  // исечок: само делот од записникот за точките во него
+    const L = rez.linii;
+    const paper = ise
+      ? h("article", { class: "paper", "aria-label": "Дел од нацрт-записник" },
+          h("header", {}, h("h1", {}, "ДЕЛ ОД НАЦРТ-ЗАПИСНИК"),
+            h("span", {}, `од ${rez.meta.izvor}, одржана на ${fmtDate(rez.meta.datum)} година; исечок ${L[0].ts}–${L[L.length - 1].ts}`)))
+      : h("article", { class: "paper", "aria-label": "Нацрт-записник" },
       h("header", {}, h("h1", {}, "НАЦРТ-ЗАПИСНИК"), h("span", {}, `од ${rez.meta.ime}, одржана на ${fmtDate(rez.meta.datum)} година`)),
       h("p", {}, "Седницата започна во ", timeField("pocetok", "Почеток на седницата"), " часот. На седницата присуствуваа ", attBtn, " советници.",
         rez.prisutni.ts ? [" ", tsBtn(rez.prisutni.ts, "присутни")] : null),
@@ -533,7 +539,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
       paper.append(sec);
     }
 
-    paper.append(h("section", {}, h("h2", { class: "center spaced" }, "Дневен ред"),
+    if (!ise) paper.append(h("section", {}, h("h2", { class: "center spaced" }, "Дневен ред"),
       h("ol", { class: "agenda" }, ...rez.tocki.map((t) => h("li", {}, t.naslov)))));
 
     for (const t of rez.tocki) {
@@ -545,7 +551,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
       for (const i of vs) sec.append(voteSentence(i));
       paper.append(sec);
     }
-    paper.append(h("p", {}, "Седницата заврши во ", timeField("kraj", "Крај на седницата"), " часот."),
+    if (!ise) paper.append(h("p", {}, "Седницата заврши во ", timeField("kraj", "Крај на седницата"), " часот."),
       h("div", { class: "sign" }, h("span", {}, "Записничар"), h("span", {}, "Претседател на Советот")));
 
     return h("div", { class: "pane desk" }, paper,
@@ -637,8 +643,9 @@ export function openWorkspace(root, id, rez, opts = {}) {
   function missing() {
     const iz = store.izmeni, out = [];
     const add = (text, need) => out.push({ text, need });
-    if (!iz.pocetok) add("Почеток на седницата (час)", "pocetok");
-    if (presentCount(rez, iz) == null) add("Број на присутни советници", "prisutni");
+    const ise = !!rez.isecok;
+    if (!ise && !iz.pocetok) add("Почеток на седницата (час)", "pocetok");
+    if (!ise && presentCount(rez, iz) == null) add("Број на присутни советници", "prisutni");
     const disk = (n, ime) => {
       const d = (rez.diskusii || []).find((x) => x.n === n);
       if ((iz.diskusii || {})[String(n)] === undefined && (d || n > 0)) add(`${ime}: дискусијата не е одобрена`, `disk-${n}`);
@@ -656,7 +663,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
         if (v.za == null) add(`Точка ${t.n}, гласање ${v.ts}: бројот ЗА`, `za-${i}`);
       }
     }
-    if (!iz.kraj) add("Крај на седницата (час)", "kraj");
+    if (!ise && !iz.kraj) add("Крај на седницата (час)", "kraj");
     return out;
   }
   function goToNeed(need) {
@@ -677,7 +684,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
         const b = e.currentTarget;
         b.disabled = true;
         msg.replaceChildren(h("p", { class: "q-sub" }, "Се подготвува документот…"));
-        try { const name = await downloadDocx(id, store.izmeni, finalno); close(); toast(`Преземено: ${name}`); }
+        try { const name = await downloadDocx(id, store.izmeni, finalno, rez.isecok ? rez : null); close(); toast(`Преземено: ${name}`); }
         catch (err) { b.disabled = false; msg.replaceChildren(h("p", { class: "err-line" }, ERR_TEXT[err.message] || ERR_TEXT.server)); }
       };
       return [h("div", { class: "dlg-head" }, h("h2", {}, "Преземи записник"), h("button", { class: "btn btn-ghost", onClick: close }, "Затвори")),

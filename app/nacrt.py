@@ -161,13 +161,18 @@ class Zapisnik:
         rez, izm = self.rez, self.rez.get("izmeni", {})
         meta = rez["meta"]
 
+        ise = bool(rez.get("isecok"))  # исечок: само делот за точките во него
         # наслов
-        for s, size in (("ЗАПИСНИК" if self.f else "НАЦРТ-ЗАПИСНИК", 16), (f"од {meta['ime']}", 12)):
+        naslov = ("ДЕЛ ОД ЗАПИСНИК" if self.f else "ДЕЛ ОД НАЦРТ-ЗАПИСНИК") if ise else ("ЗАПИСНИК" if self.f else "НАЦРТ-ЗАПИСНИК")
+        for s, size in ((naslov, 16), (f"од {meta.get('izvor') or meta['ime']}", 12)):
             self.tekst(self.para(center=True), s, bold=True).font.size = Pt(size)
         p = self.para(center=True)
-        self.tekst(p, f"одржана на {datum(meta['datum'])} година, со почеток во ")
-        self.vrednost(p, izm.get("pocetok"), "[__:__]", "niska")
-        self.tekst(p, " часот")
+        if ise:
+            self.tekst(p, f"одржана на {datum(meta['datum'])} година; исечок {rez['linii'][0]['ts']}–{rez['linii'][-1]['ts']}")
+        else:
+            self.tekst(p, f"одржана на {datum(meta['datum'])} година, со почеток во ")
+            self.vrednost(p, izm.get("pocetok"), "[__:__]", "niska")
+            self.tekst(p, " часот")
         if not self.f:
             self.tekst(self.para(center=True),
                        "Автоматски нацрт од снимката. Обоените полиња треба да се пополнат или проверат.",
@@ -176,6 +181,12 @@ class Zapisnik:
         self.za_proverka()
 
         # присутни
+        if not ise:
+            self.prisutni(rez, izm)
+        self.ostatok(rez, izm, ise)
+        return self.doc
+
+    def prisutni(self, rez: dict, izm: dict) -> None:
         p = self.para()
         self.tekst(p, "На седницата присуствуваа ")
         broj = rez["prisutni"]["broj"]
@@ -190,6 +201,7 @@ class Zapisnik:
         self.vrednost(p, ", ".join(otsutni) if otsutni else ("нема" if otsutni == [] else ""), "[имиња]", "niska")
         self.tekst(p, ".")
 
+    def ostatok(self, rez: dict, izm: dict, ise: bool) -> None:
         # гласањата по точка; останатите се пред точките (дополнувања, дневен ред).
         # Ист ts може да има две гласања, па се трошат по ред.
         slobodni, po_tocka = list(rez["glasanja"]), {}
@@ -221,12 +233,19 @@ class Zapisnik:
                 self.glasanje(p, g)
 
         # дневен ред
+        if not ise:
+            self.dneven_red(rez)
+        self.tocki(rez, izm, po_tocka)
+        if not ise:
+            self.kraj(izm)
+
+    def dneven_red(self, rez: dict) -> None:
         self.para()
         self.tekst(self.para(center=True), "Д Н Е В Е Н   Р Е Д", bold=True)
         for t in rez["tocki"]:
             self.tekst(self.para(), f"{t['n']}. {t['naslov']}")
 
-        # точки
+    def tocki(self, rez: dict, izm: dict, po_tocka: dict) -> None:
         tocki = rez["tocki"]
         diskusii = {d["n"]: d for d in rez.get("diskusii", [])}
         for i, t in enumerate(tocki):
@@ -255,7 +274,7 @@ class Zapisnik:
             for g in po_tocka[t["n"]]:
                 self.glasanje(self.para(), g)
 
-        # крај
+    def kraj(self, izm: dict) -> None:
         self.para()
         p = self.para()
         self.tekst(p, "Седницата заврши во ")
@@ -263,7 +282,6 @@ class Zapisnik:
         self.tekst(p, " часот.")
         self.para()
         self.tekst(self.para(), "Записничар: ____________________                Претседател: ____________________")
-        return self.doc
 
 
 def dokument(rez: dict, izmeni: dict | None = None, finalno: bool = False) -> Document:

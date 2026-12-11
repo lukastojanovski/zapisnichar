@@ -19,11 +19,11 @@ async function req(path, opts = {}) {
 export const getList = async () => (await req("/api/sednici")).json();
 export const getSession = async (id) => (await req(`/api/sednici/${encodeURIComponent(id)}`)).json();
 
-export async function downloadDocx(id, izmeni, finalno) {
+export async function downloadDocx(id, izmeni, finalno, rezultat = null) {
   const r = await req(`/api/sednici/${encodeURIComponent(id)}/docx`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ izmeni, finalno }),
+    body: JSON.stringify(rezultat ? { izmeni, finalno, rezultat } : { izmeni, finalno }),
   });
   const cd = r.headers.get("Content-Disposition") || "";
   const m = cd.match(/filename\*=UTF-8''([^;]+)/i) || cd.match(/filename="?([^";]+)"?/i);

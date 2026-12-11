@@ -28,23 +28,23 @@ export function openLive(root, id) {
   reached = 1;
   paint();
 
-  const fail = () => {
+  const fail = (poraka) => {
     if (closed) return;
     stop();
     root.replaceChildren(h("div", { class: "problem" },
       h("h1", {}, "Обработката во живо моментално не е достапна"),
-      h("p", {}, "Погледнете ги готовите седници: истата обработка е веќе направена на три цели седници."),
+      h("p", {}, typeof poraka === "string" && poraka ? poraka : "Погледнете ги готовите седници: истата обработка е веќе направена на цели седници."),
       h("div", { class: "reg-actions" }, h("a", { class: "btn btn-primary", href: "#/" }, "Кон готовите седници"))));
   };
   const stop = () => { clearTimeout(timer); if (es) { es.close(); es = null; } };
 
   try { es = new EventSource(`/api/isecoci/${encodeURIComponent(id)}/obrabotka`); } catch { fail(); }
-  timer = setTimeout(fail, 90_000);
+  timer = setTimeout(() => fail(), 180_000);
   if (es) {
     es.onmessage = (e) => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
-      if (m.greska) return fail();
+      if (m.greska) return fail(m.greska);
       if (m.gotovo && m.rezultat) {
         stop();
         closeWs = openWorkspace(root, id, m.rezultat, { tab: "doc" });
@@ -54,7 +54,7 @@ export function openLive(root, id) {
       if (k >= 0) { reached = Math.max(reached, k); paint(); }
       if (m.poraka) status.textContent = m.poraka;
     };
-    es.onerror = fail;
+    es.onerror = () => fail();
   }
 
   return () => { closed = true; stop(); closeWs && closeWs(); };
