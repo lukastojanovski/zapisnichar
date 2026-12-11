@@ -94,16 +94,14 @@ button:disabled { cursor: not-allowed; }
 
 /* ===================== ПОЧЕТНА ===================== */
 .home { min-height: 100dvh; }
-.home-head { background: var(--blue); color: #fff; padding: calc(28px + var(--safe-t)) 24px 40px; }
+.home-head { background: var(--blue); color: #fff; padding: calc(36px + var(--safe-t)) 24px 22px; }
 .wrap { max-width: 1120px; margin: 0 auto; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: 0.01em; }
-.brand svg { flex: none; }
-.home-head .wrap { display: grid; gap: 28px; }
-.home-lede { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 32px; align-items: end; }
-.home-lede h1 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; max-width: 17ch; }
-.home-lede p { font-size: 17px; line-height: 1.55; color: #D3DEEF; max-width: 36ch; }
-.home-proof { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.22);
-  color: #D3DEEF; font-size: 15px; }
+.home-head .wrap { display: grid; gap: 22px; }
+/* името е насловот: тесниот Plex (гласот на ЗА/ПРОТИВ во апликацијата), без икона */
+.home-lede { display: flex; flex-wrap: wrap; align-items: last baseline; gap: 6px 28px; }
+.wordmark { font-family: var(--ui-narrow); font-weight: 600; font-size: clamp(44px, 6.4vw, 76px); line-height: 0.95; letter-spacing: -0.025em; }
+.home-lede p { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.35; color: #D3DEEF; max-width: 30ch; }
+.home-proof { padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.22); color: #C6D3E8; font-size: 15px; }
 .home-proof b { color: #fff; font-weight: 600; }
 .home main { padding: 40px 24px 64px; }
 .home section + section { margin-top: 56px; }
@@ -358,8 +356,8 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
 /* ===================== ТЕЛЕФОН ===================== */
 @media (max-width: 899px) {
   :root { --fs-q: 23px; --fs-h2: 20px; }
-  .home-head { padding: calc(20px + var(--safe-t)) 18px 28px; }
-  .home-lede { grid-template-columns: 1fr; gap: 14px; }
+  .home-head { padding: calc(24px + var(--safe-t)) 18px 18px; }
+  .home-head .wrap { gap: 16px; }
   .home main { padding: 28px 16px 48px; }
   .reg-row { grid-template-columns: 1fr; padding: 16px; gap: 12px; }
   .reg-actions .btn-primary, .live-list .reg-actions .btn { flex: 1; }

@@ -1,5 +1,5 @@
 // Влез: рутирање (#/ и #/s/<id>) и почетната страница „Седници“.
-import { h, icon, brandMark, fmtDate, plural } from "./ui.js";
+import { h, icon, fmtDate, plural } from "./ui.js";
 import { getList, getSession, ERR_TEXT } from "./api.js";
 import { summaryOf } from "./store.js";
 import { openWorkspace } from "./workspace.js";
@@ -89,14 +89,11 @@ async function home() {
   document.title = "Записничар";
   app.replaceChildren(h("div", { class: "home" },
     h("header", { class: "home-head" }, h("div", { class: "wrap" },
-      h("div", { class: "brand" }, brandMark(28), "Записничар"),
       h("div", { class: "home-lede" },
-        h("h1", {}, "Од снимка на седница до нацрт-записник за минути, не часови."),
-        h("p", {}, "Гласањата и присутните ги вади програмата по правила, а не вештачка интелигенција. Вие ги потврдувате само местата што не се слушнале јасно, а видеото ве носи точно таму.")),
-      h("div", { class: "home-proof num" },
-        h("span", {}, h("b", {}, `${ready.length} седници`), " од три општини, ", h("b", {}, "1 нова"), " што не е користена при развојот"),
-        h("span", {}, h("b", {}, `${votes} гласања`), " споредени со официјалните записници"),
-        h("span", {}, h("b", {}, "0 погрешни бројки"), " и на новата седница; каде бројката не е кажана, програмата прашува")))),
+        h("h1", { class: "wordmark" }, "Записничар"),
+        h("p", {}, "AI алатка за записници од седници на општински совети.")),
+      h("p", { class: "home-proof num" },
+        h("b", {}, `${ready.length} седници`), ` · ${votes} гласања споредени со записниците · `, h("b", {}, "0 погрешни бројки")))),
     h("main", {}, h("div", { class: "wrap" },
       h("section", { "aria-labelledby": "h-sed" },
         h("h2", { id: "h-sed" }, "Седници"),
