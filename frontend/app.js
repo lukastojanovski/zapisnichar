@@ -77,6 +77,40 @@ function liveTile(s) {
     h("span", { class: "lt-go" }, icon("play", 16), "Обработи во живо"));
 }
 
+/** „Како работи“: 6 чекори, секој со вистински пример од 10-та седница во Битола. */
+function howItWorks() {
+  const ex = (...kids) => h("div", { class: "how-ex" }, ...kids);
+  const arrow = () => h("span", { class: "how-arrow", "aria-hidden": "true" }, "→");
+  const ok = (t) => h("span", { class: "how-ok" }, icon("check", 14, 3), t);
+  const STEPS = [
+    { t: "Снимка", who: "Јавно видео", cls: "w-src", txt: "Почнуваме од јавната снимка на седницата на YouTube.",
+      ex: ex(h("span", { class: "how-chip" }, icon("play", 12), "10-та седница, Битола · 19 мин")) },
+    { t: "Транскрипт", who: "Whisper", cls: "w-src", txt: "Говорот станува текст, со време на секој ред. Има грешки од слушањето.",
+      ex: ex(h("q", {}, "[00:05:06] …ги ставам на ", h("u", {}, "условување за песниците"), " од осмата седница…")) },
+    { t: "Поправка", who: "AI + проверка", cls: "w-ai", txt: "AI предлага поправки, а кодот ја проверува секоја збор по збор пред да ја прифати.",
+      ex: ex(h("span", { class: "how-col" }, h("s", {}, "условување за песниците"),
+        h("span", {}, arrow(), " усвојување записниците"), ok("прифатено"))) },
+    { t: "Гласања", who: "Правила, без AI", cls: "w-rule", txt: "Бројките ги вадат правила од она што е изговорено. AI не пишува ниту една бројка.",
+      ex: ex(h("q", {}, "…17 за, еден против, 11 воздржани…"), arrow(),
+        h("span", { class: "how-tally num" }, h("b", {}, "ЗА 17"), " · ПРОТИВ 1 · ВОЗДРЖАНИ 11")) },
+    { t: "Проверки", who: "Записничарот", cls: "w-you", txt: "Каде бројката не е кажана, апликацијата не погодува: прашува и го носи видеото на тоа место.",
+      ex: ex(h("q", {}, "…Молам да крене рака. Едногласно."), arrow(),
+        h("span", { class: "how-flag" }, "Flag: Колку гласаа ЗА?"), h("span", { class: "how-chip" }, icon("play", 12), "00:05:36")) },
+    { t: "Записник", who: "Word", cls: "w-doc", txt: "Преземате .docx: нацрт со обоени места за проверка, или финален, чист.",
+      ex: ex(h("span", { class: "how-paper" }, "Беше ставено на гласање и усвоено со 17 гласа ЗА, 1 ПРОТИВ и 11 ВОЗДРЖАНИ.")) },
+  ];
+  const go = (id) => () => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  return h("section", { class: "how", "aria-labelledby": "h-how" },
+    h("h2", { id: "h-how" }, "Како работи"),
+    h("p", { class: "sec-lede" }, "Од видеото до записникот во шест чекори. Пример: 10-та седница во Битола."),
+    h("ol", { class: "how-steps" }, ...STEPS.map((s, i) => h("li", { class: "how-step " + s.cls },
+      h("div", { class: "how-top" }, h("span", { class: "how-n num", "aria-hidden": "true" }, i + 1), h("b", {}, s.t), h("span", { class: "how-who" }, s.who)),
+      h("p", {}, s.txt), s.ex))),
+    h("div", { class: "how-cta" }, h("b", {}, "Пробајте сами:"),
+      h("button", { class: "btn btn-primary", onClick: go("h-sed") }, "Отвори готова седница"),
+      h("button", { class: "btn btn-outline", onClick: go("h-live") }, icon("play", 16), "Обработи исечок во живо")));
+}
+
 /** „Точност“: бројките од eval/ (споредба со официјалните записници), по седница; најпросто: точни · flag · погрешни. */
 function accuracy(t) {
   const row = (s) => {
@@ -119,13 +153,7 @@ async function home() {
           h("h2", { id: "h-live" }, h("span", { class: "live-dot", "aria-hidden": "true" }), "Пробај во живо"),
           h("p", {}, "Изберете исечок. За околу 30 секунди AI го прави записникот за него пред вас.")),
         h("div", { class: "live-tiles" }, ...clips.map(liveTile))) : null,
-      h("section", { "aria-labelledby": "h-how" },
-        h("h2", { id: "h-how" }, "Како работи"),
-        h("ol", { class: "steps" },
-          h("li", {}, h("b", {}, "Снимка"), h("span", {}, "Видеото од седницата на советот, од YouTube.")),
-          h("li", {}, h("b", {}, "Транскрипт"), h("span", {}, "Говорот станува текст со време на секој ред; грешките ги поправа AI, а секоја поправка ја проверува кодот.")),
-          h("li", {}, h("b", {}, "Проверки"), h("span", {}, "Бројките се вадат по правила. Што не е кажано, програмата го прашува вас.")),
-          h("li", {}, h("b", {}, "Записник"), h("span", {}, "Преземате Word документ: нацрт со бои или финален, чист.")))),
+      howItWorks(),
       tocnost ? accuracy(tocnost) : null)),
     h("footer", { class: "home-foot" }, h("div", { class: "wrap" },
       h("p", {}, "VEZILKA хакатон, ФИНКИ, декември 2026. Снимките се јавни седници на општинските совети."),
