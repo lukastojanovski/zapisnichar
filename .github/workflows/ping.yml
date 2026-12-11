@@ -1,0 +1,13 @@
+# Го држи бесплатниот Render буден (заспива по 15 мин без посети): пинг на /api/health на секои 10 минути.
+# GitHub cron може да доцни неколку минути; пред демото отвори го линкот рачно.
+name: Ping Render
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --retry 3 --retry-delay 20 --max-time 90 https://zapisnichar.onrender.com/api/health

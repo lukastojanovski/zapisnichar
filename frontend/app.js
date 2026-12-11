@@ -59,10 +59,30 @@ function liveRow(s) {
     h("div", { class: "reg-actions" }, h("a", { class: "btn btn-outline", href: `#/live/${s.id}` }, icon("live", 18), "Обработи во живо")));
 }
 
+/** „Точност“: бројките од eval/ (споредба со официјалните записници), по седница. */
+function accuracy(t) {
+  const sum = (k, i) => t.sednici.reduce((a, s) => a + s[k][i], 0);
+  const cell = ([ok, flag, all]) => h("td", { class: "num" }, h("b", {}, `${ok}`), ` од ${all}`,
+    flag ? h("span", { class: "acc-flag" }, ` · ${flag} со знаме`) : null);
+  return h("section", { "aria-labelledby": "h-acc" },
+    h("h2", { id: "h-acc" }, "Точност"),
+    h("p", { class: "acc-lede" }, "Бројките на апликацијата споредени со официјалните записници. Секоја бројка е или точна, или означена за пополнување: ",
+      h("b", {}, `погрешни: ${sum("za", 2) + sum("pv", 2) - sum("za", 0) - sum("pv", 0) - sum("za", 1) - sum("pv", 1)}`), "."),
+    h("div", { class: "acc-wrap" }, h("table", { class: "acc" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Седница"), h("th", {}, "Гласови ЗА"), h("th", {}, "ПРОТИВ и ВОЗДРЖАНИ"))),
+      h("tbody", {}, ...t.sednici.map((s) => h("tr", {},
+        h("th", { scope: "row" }, s.ime, s.nova ? h("span", { class: "acc-new" }, "нова") : null,
+          s.napomena ? h("small", {}, s.napomena) : null),
+        cell(s.za), cell(s.pv)))))),
+    h("p", { class: "acc-note" }, "„Со знаме“: бројката не е изговорена во снимката (пр. „едногласно“, „нема“), па програмата не ја погодува, туку ја бара од записничарот. ",
+      "Три седници се користени при развојот на правилата; „нова“ е тестирана без нивно менување."));
+}
+
 async function home() {
   loading();
-  let list;
+  let list, tocnost = null;
   try { list = await getList(); } catch (e) { return problem(e, home); }
+  try { tocnost = await (await fetch("tocnost.json")).json(); } catch { /* без делот „Точност“ */ }
   const ready = list.filter((s) => (s.vid || "gotova") === "gotova");
   const clips = list.filter((s) => s.vid === "isecok");
   const votes = ready.reduce((a, s) => a + s.glasanja, 0);
@@ -74,13 +94,14 @@ async function home() {
         h("h1", {}, "Од снимка на седница до нацрт-записник за минути, не часови."),
         h("p", {}, "Гласањата и присутните ги вади програмата по правила, а не вештачка интелигенција. Вие ги потврдувате само местата што не се слушнале јасно, а видеото ве носи точно таму.")),
       h("div", { class: "home-proof num" },
-        h("span", {}, h("b", {}, `${ready.length} седници`), " од три општини"),
+        h("span", {}, h("b", {}, `${ready.length} седници`), " од три општини, ", h("b", {}, "1 нова"), " што не е користена при развојот"),
         h("span", {}, h("b", {}, `${votes} гласања`), " споредени со официјалните записници"),
-        h("span", {}, h("b", {}, "0 погрешни бројки"), "; каде бројката не е кажана, програмата прашува")))),
+        h("span", {}, h("b", {}, "0 погрешни бројки"), " и на новата седница; каде бројката не е кажана, програмата прашува")))),
     h("main", {}, h("div", { class: "wrap" },
       h("section", { "aria-labelledby": "h-sed" },
         h("h2", { id: "h-sed" }, "Седници"),
         h("div", { class: "register" }, ...ready.map(sessionRow))),
+      tocnost ? accuracy(tocnost) : null,
       clips.length ? h("section", { "aria-labelledby": "h-live" },
         h("h2", { id: "h-live" }, "Пробај во живо"),
         h("div", { class: "register live-list" }, ...clips.map(liveRow))) : null,

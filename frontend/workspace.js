@@ -9,12 +9,12 @@ import {
 } from "./model.js";
 
 export function openWorkspace(root, id, rez, opts = {}) {
-  const store = createStore(id);
+  const store = createStore(id, { trajno: !rez.isecok });  // седниците се паметат во прелистувачот; исечоците не
   const checks = buildChecks(rez);
   const assign = assignVotes(rez);
   const B = bounds(rez);
   const offset = rez.meta.video_start || 0;
-  const ui = { tab: null, step: null, follow: true, now: B.start, query: "", enterAnim: false };
+  const ui = { tab: null, step: null, follow: true, now: B.start, query: "", enterAnim: false, showRej: false };
   document.title = `${rez.meta.ime}, Записничар`;
 
   // ---------- скелет (видеото се создава еднаш) ----------
@@ -24,9 +24,9 @@ export function openWorkspace(root, id, rez, opts = {}) {
   const now = h("div", { class: "now" });
   const video = h("section", { class: "video", "aria-label": "Видео од седницата" }, playerBox, now,
     h("div", { class: "seek-row" },
-      h("button", { class: "btn", onClick: () => player.nudge(-10), "aria-label": "10 секунди назад" }, "10 с назад"),
+      h("button", { class: "btn", onClick: () => player.nudge(-10), "aria-label": "10 секунди назад" }, "−10 с"),
       h("button", { class: "btn btn-outline grow", onClick: () => player.seek(ui.now) }, icon("play", 16), "Пушти од тука"),
-      h("button", { class: "btn", onClick: () => player.nudge(10), "aria-label": "10 секунди напред" }, "10 с напред")));
+      h("button", { class: "btn", onClick: () => player.nudge(10), "aria-label": "10 секунди напред" }, "+10 с")));
   const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Делови" });
   const main = h("main", { class: "main" });
   const ws = h("div", { class: "ws" }, head, tape, video, tabs, main);
@@ -51,7 +51,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
     head.replaceChildren(
       h("a", { class: "back", href: "#/", "aria-label": "Назад кон седниците" }, icon("back", 20), h("span", {}, "Седници")),
       h("div", { class: "ws-title" }, h("b", {}, rez.meta.ime), h("span", { class: "num" }, `${fmtDate(rez.meta.datum)}, ${plural(rez.tocki.length, "точка", "точки")}`)),
-      h("span", { class: "saved" }, icon("check", 16, 2.4), "Не се зачувува: по освежување сè е од почеток"),
+      rez.isecok ? null : h("span", { class: "saved" }, icon("check", 16, 2.4), "Зачувано во прелистувачот"),
       h("button", { class: "btn undo", disabled: !store.canUndo(), onClick: () => store.undo() }, icon("undo", 18), "Врати"),
       h("button", { class: "btn dl", onClick: openDownload }, icon("down", 18), h("span", {}, isPhone() ? "Преземи" : "Преземи записник")));
   }
@@ -554,7 +554,16 @@ export function openWorkspace(root, id, rez, opts = {}) {
     if (!ise) paper.append(h("p", {}, "Седницата заврши во ", timeField("kraj", "Крај на седницата"), " часот."),
       h("div", { class: "sign" }, h("span", {}, "Записничар"), h("span", {}, "Претседател на Советот")));
 
-    return h("div", { class: "pane desk" }, paper,
+    // краток преглед над листот: што е изградено и што уште треба, со преземање
+    const red = redOpen().length, rest = openChecks().length - red;
+    const bits = [plural(rez.glasanja.length, "гласање", "гласања"), plural(rez.tocki.length, "точка", "точки")];
+    const sumBar = h("div", { class: "doc-sum" },
+      h("p", { class: "num" }, bits.join(" · "),
+        red ? [" · ", h("button", { class: "sum-link must", onClick: () => setTab("checks") }, `${red} за пополнување`)] : null,
+        rest ? [" · ", h("button", { class: "sum-link check", onClick: () => setTab("checks") }, `${rest} за проверка`)] : null,
+        !red && !rest ? [" · ", h("span", { class: "done" }, "сè е проверено")] : null),
+      h("button", { class: "btn btn-primary", onClick: openDownload }, icon("down", 18), "Преземи"));
+    return h("div", { class: "pane desk" }, sumBar, paper,
       h("div", { class: "doc-tools" }, h("button", { class: "btn btn-ghost", onClick: confirmReset }, "Врати на почетно")));
   }
 
@@ -591,14 +600,18 @@ export function openWorkspace(root, id, rez, opts = {}) {
     };
     search.addEventListener("input", () => { ui.query = search.value; paintLines(); });
     const follow = h("input", { type: "checkbox", checked: ui.follow, onChange: (e) => { ui.follow = e.target.checked; if (ui.follow) highlightLine(true); } });
+    const nRej = rez.linii.reduce((a, l) => a + rejOf(l).length, 0);
+    const showRej = h("input", { type: "checkbox", checked: ui.showRej, onChange: (e) => { ui.showRej = e.target.checked; paintLines(); } });
     const pane = h("div", { class: "pane" }, h("div", { class: "log" },
-      h("div", { class: "log-tools" }, search, h("label", { class: "switch" }, follow, "Следи го видеото")), lines));
+      h("div", { class: "log-tools" }, search, h("label", { class: "switch" }, follow, "Следи го видеото"),
+        nRej ? h("label", { class: "switch" }, showRej, `Одбиени AI предлози (${nRej})`) : null), lines));
     pane.addEventListener("wheel", () => { if (ui.follow) { ui.follow = false; follow.checked = false; } }, { passive: true });
     pane.addEventListener("touchmove", () => { if (ui.follow) { ui.follow = false; follow.checked = false; } }, { passive: true });
     paintLines();
     void q;
     return pane;
   }
+  const rejOf = (l) => (l.rejected || []).filter((r) => r.reason !== "додава зборови");
   function lineRow(q) {
     return (l) => {
       const p = h("p", {});
@@ -618,9 +631,11 @@ export function openWorkspace(root, id, rez, opts = {}) {
         pos = m.at + m.len;
       }
       p.append(hl(text.slice(pos), q));
-      const rej = (l.rejected || []).filter((r) => r.reason !== "додава зборови");
+      const rej = ui.showRej ? rejOf(l) : [];
       return h("div", { class: "line", "data-sec": tsSec(l.ts) }, tsBtn(l.ts),
-        h("div", {}, p, ...rej.map((r) => h("span", { class: "ai-note" }, `Предлог од AI, не е применет: „${r.old}“ во „${r.new || "(бришење)"}“`))));
+        h("div", {}, p, ...rej.map((r) => h("span", { class: "rej-note" },
+          r.new ? `AI предложи „${r.new}“ наместо „${r.old}“; одбиено од проверката во кодот, текстот останува како во снимката.`
+                : `AI предложи бришење на „${r.old}“; одбиено од проверката во кодот, текстот останува како во снимката.`))));
     };
   }
   function hl(s, q) {
@@ -714,7 +729,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
   const onResize = () => { paintTape(); paintHead(); };
   window.addEventListener("resize", onResize);
 
-  ui.tab = opts.tab || (openChecks().some((c) => c.vaznost !== "niska") ? "checks" : "doc");
+  ui.tab = opts.tab || "doc";  // прво се гледа резултатот (записникот), проверките се на таб
   summary();
   paintHead();
   paintTabs();

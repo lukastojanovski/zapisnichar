@@ -1,4 +1,5 @@
-// Промените на записничарот: САМО во меморијата на страницата (ништо не се зачувува; по освежување/рестарт сè е од почеток), по седница. Со враќање назад.
+// Промените на записничарот, по седница, со враќање назад. Седниците: во прелистувачот (localStorage),
+// остануваат по освежување („Врати на почетно“ ги брише). Исечоците: само во меморија (секое пуштање е ново).
 //   zapisnichar:izmeni:<id>    -> izmeni (се праќа на серверот при преземање)
 //   zapisnichar:proverki:<id>  -> {status: {<клуч>: "done"|"skipped"}, summary: {total, open}}
 
@@ -7,25 +8,30 @@ const K_PRO = (id) => `zapisnichar:proverki:${id}`;
 
 const MEM = new Map();
 
-function read(key, fallback) {
-  return MEM.has(key) ? JSON.parse(MEM.get(key)) : fallback;
+function read(key, fallback, trajno = true) {
+  try {
+    const v = trajno ? localStorage.getItem(key) : MEM.get(key);
+    return v ? JSON.parse(v) : fallback;
+  } catch { return fallback; }
 }
-function write(key, value) {
-  MEM.set(key, JSON.stringify(value)); return true;
+function write(key, value, trajno = true) {
+  const s = JSON.stringify(value);
+  if (!trajno) { MEM.set(key, s); return true; }
+  try { localStorage.setItem(key, s); return true; } catch { MEM.set(key, s); return false; }
 }
 
 export function summaryOf(id) {
   return read(K_PRO(id), {}).summary || null;
 }
 
-export function createStore(id) {
-  let izmeni = read(K_IZM(id), {});
-  let pro = read(K_PRO(id), {});
+export function createStore(id, { trajno = true } = {}) {
+  let izmeni = read(K_IZM(id), {}, trajno);
+  let pro = read(K_PRO(id), {}, trajno);
   pro.status = pro.status || {};
   const history = [];
   const subs = new Set();
   const emit = (why) => subs.forEach((f) => f(why));
-  const persist = () => write(K_IZM(id), izmeni) & write(K_PRO(id), pro);
+  const persist = () => write(K_IZM(id), izmeni, trajno) & write(K_PRO(id), pro, trajno);
 
   return {
     get izmeni() { return izmeni; },

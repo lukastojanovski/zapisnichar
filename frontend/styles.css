@@ -419,3 +419,24 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
 .dl-choice.final:disabled { opacity: 1; background: var(--shelf); border-color: var(--control); color: var(--ink-soft); cursor: not-allowed; }
 .dl-choice.final:disabled span { color: var(--ink-soft); }
 .must-note { align-self: center; font: 500 14px/1.3 var(--ui); color: var(--ink-soft); padding: 0 8px; }
+.doc-sum { max-width: 760px; margin: 0 auto 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  font: 500 15px/1.4 var(--ui); color: var(--ink-soft); }
+.doc-sum p { margin: 0; }
+.sum-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.sum-link.must { color: var(--red); }
+.sum-link.check { color: var(--amber-ink); }
+.doc-sum .done { color: var(--green); font-weight: 600; }
+.seek-row .btn { min-width: 0; }
+.acc-lede, .acc-note { max-width: 70ch; font-size: 16px; line-height: 1.5; margin: 0 0 14px; }
+.acc-note { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+.acc-wrap { background: var(--paper); border-top: 3px solid var(--ink); overflow-x: auto; }
+.acc { width: 100%; border-collapse: collapse; font-size: 16px; }
+.acc th, .acc td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line, #D5DCE6); vertical-align: top; }
+.acc thead th { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.acc tbody th { font-weight: 600; }
+.acc tbody th small { display: block; margin-top: 4px; font-weight: 400; font-size: 13px; color: var(--ink-soft); max-width: 42ch; }
+.acc td b { font-size: 18px; }
+.acc-flag { color: var(--amber-ink); }
+.acc-new { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--green); }
+@media (max-width: 560px) { .acc th, .acc td { padding: 10px 8px; font-size: 15px; } .acc td b { font-size: 16px; } }
+.rej-note { display: block; margin-top: 4px; font: 400 14px/1.4 var(--ui); color: var(--ink-soft); }
