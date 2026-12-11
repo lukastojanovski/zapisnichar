@@ -321,13 +321,19 @@ export function openWorkspace(root, id, rez, opts = {}) {
 
     bar.append(
       h("button", { class: "btn btn-ghost", disabled: idx === 0, onClick: () => go(idx - 1) }, "Назад"),
-      h("button", { class: "btn btn-ghost", onClick: () => { store.update((iz, st) => { if (stateOf(c) !== "done") st[c.key] = "skipped"; }, "skip"); go(idx + 1); } }, "Прескокни"),
+      // Присутните и бројот ЗА што не е кажан се задолжителни за записникот: тие не се прескокнуваат.
+      mandatory(c)
+        ? h("span", { class: "must-note" }, "Задолжително за записникот")
+        : h("button", { class: "btn btn-ghost", onClick: () => { store.update((iz, st) => { if (stateOf(c) !== "done") st[c.key] = "skipped"; }, "skip"); go(idx + 1); } }, "Прескокни"),
       h("button", { class: "btn btn-primary confirm", onClick: () => confirm.ok() && confirm.run() }, confirm.label));
     refreshConfirm();
     wrap.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && e.target.tagName !== "BUTTON" && confirm.ok()) { e.preventDefault(); ui.enterAnim = false; confirm.run(); }
     });
     return wrap;
+  }
+  function mandatory(c) {
+    return c.kind === "attendance" || (c.kind === "za" && (rez.glasanja[c.vote] || {}).za == null);
   }
   /** За што е гласањето i: точка со наслов, или гласање пред точките (со избраниот предмет). */
   function voteAbout(i, short = false) {
@@ -371,7 +377,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
       const word = field === "vozdrzani" && n === 1 ? "ВОЗДРЖАН" : ime;
       return [chip(field, String(n), v.manual.has(field) ? "manual" : ""), " " + word];
     };
-    const za = v.za == null ? chip("za", "___", "missing") : chip("za", String(v.za), v.manual.has("za") ? "manual" : "");
+    const za = v.za == null ? Object.assign(chip("za", "___", "missing"), { id: `need-za-${i}` }) : chip("za", String(v.za), v.manual.has("za") ? "manual" : "");
     return h("p", {}, "Беше ставено на гласање и усвоено со ", za, ` ${v.za === 1 ? "глас" : "гласа"} ЗА, `,
       ...part("protiv", "ПРОТИВ"), " и ", ...part("vozdrzani", "ВОЗДРЖАНИ"), ". ",
       v.manual.size ? h("span", { class: "mark-manual" }, "рачно") : null, " ", tsBtn(v.ts, "гласање"));
@@ -430,7 +436,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
 
   function timeField(key, label) {
     const val = store.izmeni[key] || "";
-    const inp = h("input", { type: "time", class: "time-in" + (val ? " filled" : ""), value: val, "aria-label": label });
+    const inp = h("input", { type: "time", class: "time-in" + (val ? " filled" : ""), value: val, "aria-label": label, "data-need": key });
     inp.addEventListener("change", () => store.update((iz) => { if (inp.value) iz[key] = inp.value; else delete iz[key]; }));
     return inp;
   }
@@ -440,7 +446,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
   function discussion(t) {
     const d = (rez.diskusii || []).find((x) => x.n === t.n);
     const edited = (store.izmeni.diskusii || {})[String(t.n)];
-    const box = h("div", { class: "ai" });
+    const box = h("div", { class: "ai", "data-need": `disk-${t.n}` });
     const state = edited !== undefined ? (edited === "" ? "none" : "accepted") : "draft";
     const setText = (txt) => store.update((iz) => { iz.diskusii = iz.diskusii || {}; iz.diskusii[String(t.n)] = txt; });
     const editMode = (start) => {
@@ -497,7 +503,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
     const absent = iz.otsutni_iminja;
     const attBtn = h("button", { class: "v " + (P == null ? "missing" : iz.prisutni != null ? "manual" : ""),
       onClick: () => { const c = checks.find((x) => x.kind === "attendance"); if (c) { ui.step = c.key; ui.enterAnim = true; setTab("checks"); } else editAttendance(); },
-      "aria-label": "Број на присутни, промени" }, P == null ? "___" : String(P));
+      "aria-label": "Број на присутни, промени", "data-need": "prisutni" }, P == null ? "___" : String(P));
     const paper = h("article", { class: "paper", "aria-label": "Нацрт-записник" },
       h("header", {}, h("h1", {}, "НАЦРТ-ЗАПИСНИК"), h("span", {}, `од ${rez.meta.ime}, одржана на ${fmtDate(rez.meta.datum)} година`)),
       h("p", {}, "Седницата започна во ", timeField("pocetok", "Почеток на седницата"), " часот. На седницата присуствуваа ", attBtn, " советници.",
@@ -512,7 +518,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
       for (const i of assign.pre) {
         const v = vote(rez, iz, i);
         const opts = predmetOptions(rez);
-        const sel = h("select", { class: "predmet" + (v.predmet ? "" : " empty"), "aria-label": `За што беше гласањето во ${v.ts}` },
+        const sel = h("select", { "data-need": `predmet-${i}`, class: "predmet" + (v.predmet ? "" : " empty"), "aria-label": `За што беше гласањето во ${v.ts}` },
           h("option", { value: "" }, "Изберете за што беше гласањето…"),
           ...opts.map((o) => h("option", { value: o, selected: v.predmet === o }, o)),
           v.predmet && !opts.includes(v.predmet) ? h("option", { value: v.predmet, selected: true }, v.predmet) : null,
@@ -627,8 +633,44 @@ export function openWorkspace(root, id, rez, opts = {}) {
   }
 
   // ===== Преземање =====
+  /** Што уште не е пополнето/одобрено во записникот. Финалниот записник не се презема додека ова не е празно. */
+  function missing() {
+    const iz = store.izmeni, out = [];
+    const add = (text, need) => out.push({ text, need });
+    if (!iz.pocetok) add("Почеток на седницата (час)", "pocetok");
+    if (presentCount(rez, iz) == null) add("Број на присутни советници", "prisutni");
+    const disk = (n, ime) => {
+      const d = (rez.diskusii || []).find((x) => x.n === n);
+      if ((iz.diskusii || {})[String(n)] === undefined && (d || n > 0)) add(`${ime}: дискусијата не е одобрена`, `disk-${n}`);
+    };
+    if ((rez.diskusii || []).some((x) => x.n === 0)) disk(0, "Дискусија по дневниот ред");
+    for (const i of assign.pre) {
+      const v = vote(rez, iz, i);
+      if (!v.predmet) add(`Гласање ${v.ts}: за што беше гласањето`, `predmet-${i}`);
+      if (v.za == null) add(`Гласање ${v.ts}: бројот ЗА`, `za-${i}`);
+    }
+    for (const t of rez.tocki) {
+      disk(t.n, `Точка ${t.n}`);
+      for (const i of assign.perItem[t.n] || []) {
+        const v = vote(rez, iz, i);
+        if (v.za == null) add(`Точка ${t.n}, гласање ${v.ts}: бројот ЗА`, `za-${i}`);
+      }
+    }
+    if (!iz.kraj) add("Крај на седницата (час)", "kraj");
+    return out;
+  }
+  function goToNeed(need) {
+    setTab("doc");
+    const el = main.querySelector(`[data-need="${need}"], #need-${need}`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center" });
+    el.classList.add("need-flash");
+    setTimeout(() => el.classList.remove("need-flash"), 1600);
+    if (el.matches("input, select")) el.focus({ preventScroll: true });
+  }
+
   function openDownload() {
-    const red = redOpen();
+    const miss = missing();
     dialog((close) => {
       const msg = h("div");
       const get = (finalno) => async (e) => {
@@ -639,13 +681,15 @@ export function openWorkspace(root, id, rez, opts = {}) {
         catch (err) { b.disabled = false; msg.replaceChildren(h("p", { class: "err-line" }, ERR_TEXT[err.message] || ERR_TEXT.server)); }
       };
       return [h("div", { class: "dlg-head" }, h("h2", {}, "Преземи записник"), h("button", { class: "btn btn-ghost", onClick: close }, "Затвори")),
-        red.length ? h("div", { class: "red-box", role: "alert" }, icon("warn", 22),
-          h("div", {}, h("b", {}, red.length === 1 ? "Останува 1 непополнета бројка" : `Остануваат ${red.length} непополнети бројки`),
-            h("ul", {}, ...red.map((c) => h("li", { class: "num" }, c.ts || ""))),
-            h("button", { class: "btn btn-ghost", style: { paddingLeft: 0, color: "inherit", textDecoration: "underline" },
-              onClick: () => { close(); ui.step = red[0].key; ui.enterAnim = true; setTab("checks"); } }, "Оди до проверката"))) : null,
-        h("button", { class: "dl-choice", onClick: get(false) }, h("b", {}, "Нацрт"), h("span", {}, "Со бои на местата за проверка и ознаки за AI")),
-        h("button", { class: "dl-choice final", onClick: get(true) }, h("b", {}, red.length ? "Финален записник (сепак преземи)" : "Финален записник"), h("span", {}, "Чист документ, без бои и ознаки")),
+        miss.length ? h("div", { class: "red-box", role: "alert" }, icon("warn", 22),
+          h("div", {}, h("b", {}, miss.length === 1 ? "Финалниот записник е заклучен: остана 1 непополнето поле"
+              : `Финалниот записник е заклучен: останаа ${miss.length} непополнети полиња`),
+            h("ul", { class: "miss-list" }, ...miss.map((m) => h("li", {},
+              h("button", { class: "miss-link", onClick: () => { close(); goToNeed(m.need); } }, m.text)))))) : null,
+        h("button", { class: "dl-choice", onClick: get(false) }, h("b", {}, "Нацрт"),
+          h("span", {}, miss.length ? "За работа: празните места се обележани со бои" : "Со бои на местата за проверка и ознаки за AI")),
+        h("button", { class: "dl-choice final", disabled: miss.length > 0, onClick: get(true) }, h("b", {}, "Финален записник"),
+          h("span", {}, miss.length ? "Се отклучува кога сè погоре ќе биде пополнето" : "Чист документ, без бои и ознаки")),
         msg];
     }, { label: "Преземи записник" });
   }
