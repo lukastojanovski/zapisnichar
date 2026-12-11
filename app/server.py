@@ -15,8 +15,13 @@ API:
     GET  /api/sednici/{id}/docx?finalno=0   -> .docx без промени (за брз линк)
 """
 import json
+import mimetypes
 import os
 from urllib.parse import quote
+
+# Windows понекогаш ги мапира .js/.css на text/plain -> прелистувачот не ги вчитува ES модулите
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +39,15 @@ FRONTEND = next((p for p in (os.path.join(ROOT, "frontend", "dist"), os.path.joi
 app = FastAPI(title="Записничар")
 # за локален развој на frontend-от на друга порта (пр. Vite на 5173)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def ne_cuvaj_frontend(request, call_next):
+    """Frontend-от без кеш: по секој deploy прелистувачот ги зема новите .js/.css (без стари модули)."""
+    r = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        r.headers["Cache-Control"] = "no-cache"
+    return r
 
 
 def sednici() -> dict[str, dict]:

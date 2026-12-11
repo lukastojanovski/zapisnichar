@@ -2,37 +2,25 @@
 <html lang="mk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#163A70">
+<meta name="description" content="Записничар: од снимка на седница на општински совет до нацрт-записник.">
 <title>Записничар</title>
-<style>
-  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; color: #222; }
-  .s { border: 1px solid #ddd; border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
-  .z { font-size: 14px; color: #555; }
-  a { margin-right: 14px; }
-</style>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
 </head>
 <body>
-<h1>Записничар</h1>
-<p>Привремена страница (скелет) — се заменува со вистинскиот дизајн. Служи за проверка дека серверот и API-то работат.</p>
-<div id="lista">Се вчитува…</div>
-<script>
-if (location.protocol === "file:") {
-  document.getElementById("lista").innerHTML =
-    "Страницата е отворена како датотека. Пушти го серверот и отвори <b>http://127.0.0.1:8000</b>:<br>" +
-    "<code>.venv\\Scripts\\python.exe -m uvicorn app.server:app --reload</code>";
-  throw new Error("file://");
-}
-fetch("/api/sednici").then(r => r.json()).then(sednici => {
-  document.getElementById("lista").innerHTML = sednici.map(s => `
-    <div class="s">
-      <b>${s.ime}</b> — ${s.datum}<br>
-      <span class="z">${s.tocki} точки, ${s.glasanja} гласања · знамиња: 🔴 ${s.znaminja.visoka} 🟡 ${s.znaminja.sredna + s.znaminja.niska}</span><br>
-      <a href="/api/sednici/${s.id}/docx">Нацрт .docx</a>
-      <a href="/api/sednici/${s.id}/docx?finalno=true">Финален .docx</a>
-      <a href="/api/sednici/${s.id}" target="_blank">JSON</a>
-      <a href="${s.video}" target="_blank">Видео</a>
-    </div>`).join("");
-}).catch(e => { document.getElementById("lista").textContent = "Грешка: " + e; });
-</script>
+<div id="app" aria-live="polite">
+  <div class="boot">
+    <span class="spinner" aria-hidden="true"></span>
+    <p>Се вчитува… првото отворање може да трае до една минута.</p>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<noscript><p class="boot">За Записничар е потребен JavaScript.</p></noscript>
 </body>
 </html>
