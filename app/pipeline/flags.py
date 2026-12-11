@@ -27,8 +27,15 @@ def _not_important(r: dict, original: str) -> bool:
                for i in range(len(orig)))
 
 
-def build(lines, votes, present, items, broj_sovetnici=None) -> list[dict]:
+def build(lines, votes, present, items, broj_sovetnici=None, nepoznati=None) -> list[dict]:
     flags = []
+
+    # F) повик за гласање без препознат резултат: гласањето можеби е пропуштено (не се погодува)
+    for u in nepoznati or []:
+        flags.append({"ts": u["ts"], "tip": "moguce_glasanje", "vaznost": "sredna",
+                      "poraka": "Тука има повик за гласање, но програмата не го препозна резултатот. "
+                                "Слушнете дали е изгласано нешто што го нема во записникот.",
+                      "citat": u["citat"]})
 
     # A) гласање без изговорена бројка
     for v in votes:

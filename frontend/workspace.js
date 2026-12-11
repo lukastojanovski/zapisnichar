@@ -303,6 +303,15 @@ export function openWorkspace(root, id, rez, opts = {}) {
       confirm = { label: "Во ред", ok: () => true, run: () => { store.update((iz, st) => { st[c.key] = "done"; }); go(idx + 1); } };
     }
 
+    if (c.kind === "info") {
+      const title = c.flag.tip === "moguce_glasanje" ? "Можно гласање што програмата не го препозна" : "Провери го ова место во снимката";
+      inner.append(h("h1", { class: "q" }, title), h("p", { class: "q-sub" }, c.flag.poraka),
+        c.flag.citat ? h("div", { class: "quote" }, h("p", {}, `„…${c.flag.citat}…“`),
+          c.ts ? h("button", { class: "btn", onClick: () => seek(c.ts) }, icon("play", 14), `Слушни од ${c.ts}`) : null) : (c.ts ? h("div", {}, tsBtn(c.ts)) : null),
+        c.flag.tip === "moguce_glasanje" ? h("p", { class: "q-sub" }, "Ако има гласање, запишете го во дискусијата на точката во табот Записник.") : null);
+      confirm = { label: "Во ред", ok: () => true, run: () => { store.update((iz, st) => { st[c.key] = "done"; }); go(idx + 1); } };
+    }
+
     if (c.kind === "item") {
       inner.append(h("h1", { class: "q" }, c.flag.tip === "tocka_ne_e_najdena" ? `Точка ${c.n} не е пронајдена во снимката` : `По точка ${c.n} нема гласање во снимката`),
         h("p", { class: "q-sub" }, c.flag.poraka), c.ts ? h("div", {}, tsBtn(c.ts)) : null,

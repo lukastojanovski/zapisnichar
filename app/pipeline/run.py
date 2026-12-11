@@ -32,7 +32,7 @@ def process(session_id: str, on_progress=print) -> dict:
     vs = votes.find_votes(lines)
     present = votes.find_present(lines)
     items = votes.find_items(lines, agenda, vs)
-    fl = flags.build(lines, vs, present, items, g.get("broj_sovetnici"))
+    fl = flags.build(lines, vs, present, items, g.get("broj_sovetnici"), votes.find_unresolved(lines, vs))
 
     result = {
         "sednica": session_id,

@@ -74,6 +74,9 @@ export function buildChecks(rez) {
     } else if (o.tip === "tocka_ne_e_najdena" || o.tip === "tocka_bez_glasanje") {
       const n = Number((o.poraka.match(/Точка (\d+)/) || [])[1]);
       out.push({ key: `${o.tip}:${n}`, kind: "item", vaznost: o.vaznost, ts: o.ts, n, flag: o });
+    } else if (!["prisutni_nepoznato", "otsutni"].includes(o.tip)) {
+      // секое друго знаме (пр. „moguce_glasanje“, или ново во иднина): прикажи го, не го губи
+      out.push({ key: `${o.tip}:${o.ts || ""}`, kind: "info", vaznost: o.vaznost, ts: o.ts, flag: o });
     }
   }
   return out.sort((a, b) => (a.kind === "attendance" ? -1 : b.kind === "attendance" ? 1 : 0)
