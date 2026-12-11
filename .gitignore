@@ -8,5 +8,7 @@ __pycache__/
 *.m4a
 data/sednici/*/rezultat.json
 data/sednici/*/nacrt*.docx
+data/sednici/*/zapisnik_final*.docx
+data/sednici/*/izmeni.json
 # Word привремени датотеки (кога е отворен документ)
 ~$*

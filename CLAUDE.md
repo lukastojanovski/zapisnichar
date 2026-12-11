@@ -27,6 +27,10 @@ Whisper транскрипт → LLM корекција (проверена во
 - app/pipeline/flags.py: знамиња A–E со важност visoka/sredna/niska
 - app/pipeline/diskusija.py: резиме на дискусијата по точка (LLM нацрт, DISK_MODEL); кодот проверува дали секое име и бројка ги има во снимката; без бројки за гласање. Само: python -m app.pipeline.diskusija <id> [точки]
 - app/nacrt.py: нацрт-записник data/sednici/<id>/nacrt.docx од rezultat.json по шаблон (без LLM); црвено = мора, жолто = провери; AI дискусијата означена „нацрт од AI“. Пуштање по pipeline-от: .venv\Scripts\python.exe -m app.nacrt
+- app/server.py: FastAPI — API (/api/sednici, /api/sednici/<id>, /api/sednici/<id>/docx со {"izmeni", "finalno"}) + го служи frontend/ (или frontend/dist). Локално: .venv\Scripts\python.exe -m uvicorn app.server:app --reload
+- demo/<id>.json: замрзнати, проверени резултати (rezultat.json со AI дискусија) што ги служи серверот; во Git. По нов pipeline: копирај data/sednici/<id>/rezultat.json -> demo/<id>.json
+- frontend/: веб апликацијата (сега привремен скелет index.html). Промените на записничарот се чуваат во прелистувачот и се праќаат при преземање .docx (Render free нема трајен диск)
+- render.yaml: deploy на Render (еден Web Service, free); LLM_API_KEY се внесува во Render Dashboard, не во Git
 - data/sednici/<id>/: meta.json, dneven_red.txt, transkript.txt (влез, не се менуваат освен со нов Whisper); rezultat.json (излез, во .gitignore)
 - whisper_transkript.py: Whisper large-v3-turbo + VEZILKA MK LoRA, локално на RTX 4060 (не е дел од pipeline-от). Пуштање: .venv\Scripts\python.exe whisper_transkript.py <аудио.wav> <излез.txt>. Сече во најтивкиот момент меѓу 24 и 30 сек (пауза), не на точно 30 сек, за да не пресече збор. Аудиото е во C:\Users\lukas\<id>.wav
 - eval/: споредба со официјални записници. eval/zapisnici/<id>.docx (официјален записник) и .txt (текст, од eval/docx_tekst.py); eval/tocno/<id>.json (точни бројки од записникот, рачно проверени; null = записникот не кажува, не се споредува); eval/sporedi.py. Пуштање по pipeline-от: .venv\Scripts\python.exe -m eval.sporedi. Тековно (LLM): ЗА 25 ✅ 3 ⚠️, ПРОТИВ/ВОЗДРЖАНИ 13 ✅ 33 ⚠️, 0 погрешни, 0 пропуштени.

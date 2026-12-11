@@ -1,0 +1,102 @@
+"""Веб сервер (FastAPI): API за седниците + frontend-от како статички датотеки.
+
+    .venv\\Scripts\\python.exe -m uvicorn app.server:app --reload          (локално, http://127.0.0.1:8000)
+    uvicorn app.server:app --host 0.0.0.0 --port $PORT                    (Render)
+
+Податоци: demo/<id>.json — готовите, проверени резултати (rezultat.json од pipeline-от, замрзнати во Git).
+Промените на записничарот НЕ се чуваат на серверот (бесплатниот Render нема трајен диск):
+frontend-от ги чува во прелистувачот и ги праќа при преземање на .docx.
+
+API:
+    GET  /api/health
+    GET  /api/sednici                       -> листа (име, датум, број на гласања, знамиња…)
+    GET  /api/sednici/{id}                  -> целиот резултат (текст, гласања, точки, знамиња, дискусии)
+    POST /api/sednici/{id}/docx             -> .docx; тело: {"izmeni": {...}, "finalno": false}
+    GET  /api/sednici/{id}/docx?finalno=0   -> .docx без промени (за брз линк)
+"""
+import json
+import os
+from urllib.parse import quote
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import nacrt
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+DEMO = os.path.join(ROOT, "demo")
+FRONTEND = next((p for p in (os.path.join(ROOT, "frontend", "dist"), os.path.join(ROOT, "frontend"))
+                 if os.path.exists(os.path.join(p, "index.html"))), None)
+
+app = FastAPI(title="Записничар")
+# за локален развој на frontend-от на друга порта (пр. Vite на 5173)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+def sednici() -> dict[str, dict]:
+    out = {}
+    for f in sorted(os.listdir(DEMO)):
+        if f.endswith(".json"):
+            out[f[:-5]] = json.load(open(os.path.join(DEMO, f), encoding="utf-8"))
+    return out
+
+
+def edna(sid: str) -> dict:
+    s = sednici().get(sid)  # само познати id (без патеки од корисникот)
+    if s is None:
+        raise HTTPException(404, f"Нема седница „{sid}“")
+    return s
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "sednici": len(sednici())}
+
+
+@app.get("/api/sednici")
+def lista():
+    out = []
+    for sid, r in sednici().items():
+        z = [o["vaznost"] for o in r["oznaki"] if o["tip"] != "odbiena_popravka"]
+        out.append({"id": sid, **r["meta"], "vid": r.get("vid", "gotova"),
+                    "glasanja": len(r["glasanja"]), "tocki": len(r["tocki"]),
+                    "znaminja": {v: z.count(v) for v in ("visoka", "sredna", "niska")}})
+    return out
+
+
+@app.get("/api/sednici/{sid}")
+def detali(sid: str):
+    return edna(sid)
+
+
+class DocxBaranje(BaseModel):
+    izmeni: dict | None = None
+    finalno: bool = False
+
+
+def docx_odgovor(sid: str, r: dict, izmeni: dict | None, finalno: bool) -> Response:
+    try:
+        bajti = nacrt.dokument_bajti(r, izmeni, finalno)
+    except (KeyError, IndexError, ValueError) as e:
+        raise HTTPException(400, f"Неважечки промени: {e}")
+    ime = f"{'zapisnik' if finalno else 'nacrt'}_{sid}.docx"
+    return Response(bajti, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(ime)}"})
+
+
+@app.post("/api/sednici/{sid}/docx")
+def docx_post(sid: str, b: DocxBaranje):
+    return docx_odgovor(sid, edna(sid), b.izmeni, b.finalno)
+
+
+@app.get("/api/sednici/{sid}/docx")
+def docx_get(sid: str, finalno: bool = False):
+    return docx_odgovor(sid, edna(sid), None, finalno)
+
+
+# frontend-от (ако постои) — на крај, за да не ги покрие /api рутите
+if FRONTEND:
+    app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
