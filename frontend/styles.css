@@ -438,3 +438,44 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
 .acc-new { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--green); }
 @media (max-width: 560px) { .acc th, .acc td { padding: 10px 8px; font-size: 15px; } .acc td b { font-size: 16px; } }
 .rej-note { display: block; margin-top: 4px; font: 400 14px/1.4 var(--ui); color: var(--ink-soft); }
+/* ---------- седници како папки (почетна) ---------- */
+.sec-lede { margin: -6px 0 6px; font-size: 16px; color: var(--ink-soft); max-width: 60ch; }
+.folders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
+.folder { position: relative; margin-top: 30px; display: grid; grid-template-rows: 1fr auto; background: var(--paper);
+  border: 1px solid #C9D2DF; border-radius: 0 var(--r) var(--r) var(--r);
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms ease;
+  animation: folderIn 280ms var(--ease) both; }
+.folder:nth-child(2) { animation-delay: 45ms; } .folder:nth-child(3) { animation-delay: 90ms; } .folder:nth-child(4) { animation-delay: 135ms; }
+@keyframes folderIn { from { opacity: 0; transform: translateY(8px); } }
+.folder-tab { position: absolute; bottom: 100%; left: -1px; height: 30px; display: inline-flex; align-items: center; gap: 10px;
+  padding: 0 14px; background: var(--paper); border: 1px solid #C9D2DF; border-bottom: 0; border-radius: 8px 8px 0 0;
+  font: 600 14px/1 var(--ui-narrow); letter-spacing: 0.02em; color: var(--blue); }
+.folder-tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--paper); }
+.tag-new { font: 600 12px/1 var(--ui); letter-spacing: 0.02em; color: var(--green); background: var(--green-bg); padding: 4px 7px; border-radius: 4px; }
+.folder.is-new, .folder.is-new .folder-tab { border-color: #9CC7AF; }
+.folder-body { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 18px; padding: 18px 20px 16px; }
+.grb { width: 44px; height: auto; align-self: start; }
+.folder h3 { font-size: 18px; line-height: 1.3; font-weight: 600; text-wrap: balance; }
+.folder-link { color: inherit; text-decoration: none; }
+.folder-link::after { content: ""; position: absolute; inset: -31px 0 0 0; }  /* целата папка (и јазичето) е кликлива */
+.folder-link:focus-visible { outline: none; }
+.folder:has(.folder-link:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
+.folder .reg-meta { margin-top: 4px; }
+.folder .reg-state { margin-top: 12px; }
+.new-note { margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--green); }
+.folder-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px 12px; border-top: 1px solid #E3E8EF; }
+.folder-foot .btn-quiet { position: relative; z-index: 1; }
+.btn-quiet { min-height: 40px; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--blue); background: var(--blue-tint); border-color: transparent; }
+.folder-open { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--blue); }
+.folder-open svg { transform: rotate(180deg); transition: transform 180ms var(--ease); }
+.folder:active { transform: scale(0.995); }
+@media (hover: hover) and (pointer: fine) {
+  .folder:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -8px rgba(20,33,61,0.22); border-color: #A9B6C9; }
+  .folder:hover .folder-open svg { transform: rotate(180deg) translateX(-3px); }
+  .btn-quiet:hover { background: #D9E3F1; }
+}
+@media (max-width: 899px) { .folders { grid-template-columns: minmax(0, 1fr); } .folder-body { padding: 16px; gap: 14px; } .folder-foot { padding: 8px 16px 10px; } }
+@media (prefers-reduced-motion: reduce) { .folder { animation: none; } .folder:hover, .folder:active { transform: none; } }
+.home-foot p + p { margin-top: 6px; }
+.credits { font-size: 13px; }
+.credits a { color: inherit; text-underline-offset: 2px; }

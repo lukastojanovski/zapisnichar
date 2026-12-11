@@ -21,7 +21,7 @@ function problem(err, retry) {
 }
 
 // ---------- почетна ----------
-function sessionRow(s) {
+function sessionRow(s, nova = false) {
   const sum = summaryOf(s.id);
   const total = sum ? sum.total : s.znaminja.visoka + s.znaminja.sredna + s.znaminja.niska;
   const open = sum ? sum.open : total;
@@ -37,19 +37,33 @@ function sessionRow(s) {
          total - red ? h("span", { class: "check" }, `${total - red} за проверка`) : null];
     state = h("span", {}, ...parts);
   }
-  return h("article", { class: "reg-row" },
-    h("div", {},
-      h("h3", {}, s.ime),
-      h("div", { class: "reg-meta num" },
-        h("span", {}, fmtDate(s.datum)), h("span", {}, plural(s.tocki, "точка", "точки")), h("span", {}, plural(s.glasanja, "гласање", "гласања")))),
-    h("div", { class: "reg-state" }, state,
-      total ? h("div", { class: "segbar", role: "progressbar", "aria-label": `Проверено ${total - open} од ${total}`,
-        "aria-valuenow": total - open, "aria-valuemin": 0, "aria-valuemax": total },
-        ...Array.from({ length: total }, (_, i) => h("span", { class: i < total - open ? "on" : "" }))) : null),
-    h("div", { class: "reg-actions" },
-      h("a", { class: "btn", href: s.video, target: "_blank", rel: "noopener", "aria-label": `Видео од ${s.ime} на YouTube` }, "Видео"),
-      h("a", { class: "btn " + (open === 0 ? "btn-outline" : "btn-primary"), href: `#/s/${s.id}` }, "Отвори")));
+  // папка: јазиче со општината, грб, седница; целата картичка е линк (главниот линк се шири преку ::after)
+  const o = OPSTINI[s.opstina] || { ime: s.opstina };
+  const naslov = s.ime.replace(/\s+на Општина\s+\S+$/, "");
+  return h("article", { class: "folder" + (nova ? " is-new" : "") },
+    h("div", { class: "folder-tab" }, h("span", {}, `Општина ${o.ime}`), nova ? h("b", { class: "tag-new" }, "нова") : null),
+    h("div", { class: "folder-body" },
+      o.grb ? h("img", { class: "grb", src: o.grb, alt: `Грб на Општина ${o.ime}`, width: 44, height: 60, loading: "lazy", decoding: "async" }) : null,
+      h("div", { class: "folder-main" },
+        h("h3", {}, h("a", { class: "folder-link", href: `#/s/${s.id}` }, naslov)),
+        h("div", { class: "reg-meta num" },
+          h("span", {}, fmtDate(s.datum)), h("span", {}, plural(s.tocki, "точка", "точки")), h("span", {}, plural(s.glasanja, "гласање", "гласања"))),
+        nova ? h("p", { class: "new-note" }, "Системот не ја видел оваа седница додека се развиваше, па е вистински тест.") : null,
+        h("div", { class: "reg-state" }, state,
+          total ? h("div", { class: "segbar", role: "progressbar", "aria-label": `Проверено ${total - open} од ${total}`,
+            "aria-valuenow": total - open, "aria-valuemin": 0, "aria-valuemax": total },
+            ...Array.from({ length: total }, (_, i) => h("span", { class: i < total - open ? "on" : "" }))) : null))),
+    h("div", { class: "folder-foot" },
+      h("a", { class: "btn btn-quiet", href: s.video, target: "_blank", rel: "noopener", "aria-label": `Видео од ${s.ime} на YouTube` }, icon("play", 14), "Видео"),
+      h("span", { class: "folder-open", "aria-hidden": "true" }, "Отвори", icon("back", 16))));
 }
+
+// грбови: Wikimedia Commons (кредит во подножјето)
+const OPSTINI = {
+  aerodrom: { ime: "Аеродром", grb: "img/grb-aerodrom.png" },
+  berovo: { ime: "Берово", grb: "img/grb-berovo.png" },
+  bitola: { ime: "Битола", grb: "img/grb-bitola.png" },
+};
 
 function liveRow(s) {
   return h("article", { class: "reg-row" },
@@ -84,6 +98,7 @@ async function home() {
   try { list = await getList(); } catch (e) { return problem(e, home); }
   try { tocnost = await (await fetch("tocnost.json")).json(); } catch { /* без делот „Точност“ */ }
   const ready = list.filter((s) => (s.vid || "gotova") === "gotova");
+  const novi = new Set(((tocnost && tocnost.sednici) || []).filter((x) => x.nova).map((x) => x.id));
   const clips = list.filter((s) => s.vid === "isecok");
   const votes = ready.reduce((a, s) => a + s.glasanja, 0);
   document.title = "Записничар";
@@ -96,8 +111,9 @@ async function home() {
         h("b", {}, `${ready.length} седници`), ` · ${votes} гласања споредени со записниците · `, h("b", {}, "0 погрешни бројки")))),
     h("main", {}, h("div", { class: "wrap" },
       h("section", { "aria-labelledby": "h-sed" },
-        h("h2", { id: "h-sed" }, "Седници"),
-        h("div", { class: "register" }, ...ready.map(sessionRow))),
+        h("h2", { id: "h-sed" }, "Обработени седници на општински совети"),
+        h("p", { class: "sec-lede" }, "Отворете седница: видеото, записникот и проверките се на едно место."),
+        h("div", { class: "folders" }, ...ready.map((s) => sessionRow(s, novi.has(s.id))))),
       tocnost ? accuracy(tocnost) : null,
       clips.length ? h("section", { "aria-labelledby": "h-live" },
         h("h2", { id: "h-live" }, "Пробај во живо"),
@@ -110,7 +126,11 @@ async function home() {
           h("li", {}, h("b", {}, "Проверки"), h("span", {}, "Бројките се вадат по правила. Што не е кажано, програмата го прашува вас.")),
           h("li", {}, h("b", {}, "Записник"), h("span", {}, "Преземате Word документ: нацрт со бои или финален, чист.")))))),
     h("footer", { class: "home-foot" }, h("div", { class: "wrap" },
-      "VEZILKA хакатон, ФИНКИ, декември 2026. Снимките се јавни седници на општинските совети."))));
+      h("p", {}, "VEZILKA хакатон, ФИНКИ, декември 2026. Снимките се јавни седници на општинските совети."),
+      h("p", { class: "credits" }, "Грбовите на општините: Wikimedia Commons (",
+        h("a", { href: "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Berovo_Municipality.svg", target: "_blank", rel: "noopener" }, "Берово"), ", CC BY 3.0; ",
+        h("a", { href: "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Aerodrom_Municipality,_2012-present.svg", target: "_blank", rel: "noopener" }, "Аеродром"), ", CC BY-SA 3.0; ",
+        h("a", { href: "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Bitola_Municipality.svg", target: "_blank", rel: "noopener" }, "Битола"), ", јавна сопственост).")))));
 }
 
 // ---------- рутер ----------
