@@ -3,6 +3,7 @@ import { h, icon, fmtDate, plural } from "./ui.js";
 import { getList, getSession, ERR_TEXT } from "./api.js";
 import { summaryOf } from "./store.js";
 import { openWorkspace } from "./workspace.js";
+import { openAsk, closeAsk } from "./ask.js";
 
 const app = document.getElementById("app");
 let closeWs = null;
@@ -54,7 +55,10 @@ function sessionRow(s, nova = false) {
             "aria-valuenow": total - open, "aria-valuemin": 0, "aria-valuemax": total },
             ...Array.from({ length: total }, (_, i) => h("span", { class: i < total - open ? "on" : "" }))) : null))),
     h("div", { class: "folder-foot" },
-      h("a", { class: "btn btn-quiet", href: s.video, target: "_blank", rel: "noopener", "aria-label": `Видео од ${s.ime} на YouTube` }, icon("play", 14), "Видео"),
+      h("div", { class: "foot-l" },
+        h("a", { class: "btn btn-quiet", href: s.video, target: "_blank", rel: "noopener", "aria-label": `Видео од ${s.ime} на YouTube` }, icon("play", 14), "Видео"),
+        h("button", { class: "btn btn-quiet btn-ask", type: "button", "aria-haspopup": "dialog", "aria-label": `Прашај ја ${naslov}, Општина ${o.ime}`,
+          onClick: (e) => openAsk({ ...s, grb: o.grb, opstinaIme: o.ime }, e.currentTarget) }, icon("chat", 18), "Прашај")),
       h("span", { class: "folder-open", "aria-hidden": "true" }, "Отвори", icon("back", 16))));
 }
 
@@ -182,6 +186,7 @@ async function home() {
 
 // ---------- рутер ----------
 async function route() {
+  closeAsk(true);
   if (closeWs) { closeWs(); closeWs = null; }
   const hash = location.hash || "#/";
   const m = hash.match(/^#\/s\/([\w-]+)/);

@@ -14,17 +14,20 @@ API:
     POST /api/sednici/{id}/docx             -> .docx; тело: {"izmeni": {...}, "finalno": false}
     GET  /api/sednici/{id}/docx?finalno=0   -> .docx без промени (за брз линк)
     GET  /api/isecoci/{id}/obrabotka        -> SSE: обработка на исечок во живо (data/isecoci.json)
+    POST /api/sednici/{id}/prasaj           -> „Прашај ја седницата“; тело: {"prasanje": "..."} (app/qa/)
 """
 import json
 import mimetypes
 import os
+import time
+from collections import deque
 from urllib.parse import quote
 
 # Windows понекогаш ги мапира .js/.css на text/plain -> прелистувачот не ги вчитува ES модулите
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 import queue
 import threading
@@ -173,6 +176,47 @@ def docx_post(sid: str, b: DocxBaranje):
 @app.get("/api/sednici/{sid}/docx")
 def docx_get(sid: str, finalno: bool = False):
     return docx_odgovor(sid, edna(sid), None, finalno)
+
+
+# ---------- „Прашај ја седницата“ ----------
+class Prasanje(BaseModel):
+    prasanje: str
+    istorija: list[dict] | None = None  # претходните прашања и одговори во листот (до 3), за „таа точка“, „објасни повеќе“
+
+
+PRASANJA_LIMIT = (40, 600)  # најмногу 40 прашања на 10 минути по IP (жирито може да е на иста мрежа)
+_PRASANJA: dict[str, deque] = {}
+
+
+def _ogranicuvanje(ip: str) -> None:
+    n, sek = PRASANJA_LIMIT
+    q = _PRASANJA.setdefault(ip, deque())
+    now = time.time()
+    while q and now - q[0] > sek:
+        q.popleft()
+    if len(q) >= n:
+        raise HTTPException(429, "Премногу прашања за кратко време. Обидете се повторно за неколку минути.")
+    q.append(now)
+
+
+@app.post("/api/sednici/{sid}/prasaj")
+def prasaj(sid: str, b: Prasanje, request: Request):
+    from .qa import odgovor  # тука: numpy се вчитува само кога ќе се праша
+    r = edna(sid)
+    q = " ".join(b.prasanje.split())
+    if len(q) < 3:
+        raise HTTPException(400, "Напишете прашање.")
+    if len(q) > 300:
+        raise HTTPException(400, "Прашањето е подолго од 300 знаци. Скратете го.")
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    _ogranicuvanje(ip)
+    try:
+        return odgovor.odgovori(sid, r, q, (b.istorija or [])[-3:])
+    except Exception as e:  # мрежа, timeout, лош одговор од моделот
+        name = type(e).__name__
+        if "Timeout" in name:
+            raise HTTPException(504, "Моделот не одговори навреме. Обидете се повторно.")
+        raise HTTPException(502, "Одговорот не можеше да се добие од моделот. Обидете се повторно.")
 
 
 # frontend-от (ако постои) — на крај, за да не ги покрие /api рутите

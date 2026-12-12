@@ -38,6 +38,27 @@ export async function downloadDocx(id, izmeni, finalno, rezultat = null) {
   return name;
 }
 
+/** „Прашај ја седницата“: {odgovor, izvori:[{ts, citat, video}], ai, pronajden}. Грешка -> Error со порака на македонски. */
+export async function askSession(id, prasanje, istorija = []) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 90_000);
+  let r;
+  try {
+    r = await fetch(`/api/sednici/${encodeURIComponent(id)}/prasaj`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prasanje, istorija }), signal: ctl.signal });
+  } catch (e) {
+    throw new Error(e.name === "AbortError" ? ERR_TEXT.timeout : ERR_TEXT.network);
+  } finally {
+    clearTimeout(t);
+  }
+  if (!r.ok) {
+    let msg = ERR_TEXT.server;
+    try { const d = await r.json(); if (typeof d.detail === "string") msg = d.detail; } catch { /* нема тело */ }
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
 export const ERR_TEXT = {
   timeout: "Серверот не одговори навреме. Ако е првото отворање, обидете се пак за неколку секунди.",
   network: "Нема врска со серверот. Проверете ја интернет врската и обидете се повторно.",

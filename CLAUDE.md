@@ -31,7 +31,8 @@ Whisper транскрипт → LLM корекција (проверена во
 - demo/<id>.json: замрзнати, проверени резултати (rezultat.json со AI дискусија) што ги служи серверот; во Git. По нов pipeline: копирај data/sednici/<id>/rezultat.json -> demo/<id>.json
 - frontend/: веб апликацијата, чист HTML/CSS/ES модули без build (index.html, styles.css, app.js рутер+почетна, workspace.js видео+лента+Проверки/Записник/Транскрипт, model.js, store.js, api.js, player.js YouTube, live.js „Пробај во живо“ преку SSE /api/isecoci/<id>/obrabotka). Промените на записничарот се чуваат во localStorage и се праќаат при преземање .docx (Render free нема трајен диск). Фонтови: IBM Plex Sans (интерфејс), Tinos (листот = метрики на Times New Roman). Спецификација: docs/frontend_prompt.md; производ: PRODUCT.md
 - app/isecoci.py + data/isecoci.json: „Пробај во живо“ — 5 исечоци од постоечките седници (точки + гласања + дискусија). Во живо: поправка, гласања по правила, знамиња, резиме; резултатот е ДЕЛ од записникот (без присутни/почеток/крај/дневен ред). Точките на исечокот се зададени во json („tocki“), бидејќи find_items бара од точка 1. Ништо не се чува (ни на серверот ни во прелистувачот): секое пуштање е нова обработка, .docx се прави од резултатот што го праќа страницата; една обработка во исто време
-- render.yaml: deploy на Render (еден Web Service, free); LLM_API_KEY се внесува во Render Dashboard, не во Git
+- app/qa/ (embed.py, index.py, odgovor.py): „Прашај ја седницата“, POST /api/sednici/<id>/prasaj {"prasanje"} (до 300 знаци, 40 прашања / 10 мин по IP; „istorija“: последните 3 прашања и одговори, за прашања што се надоврзуваат). Парче = linii[i].text; топ 5 по сличност + соседните (QA_REZIM=embed) или целиот транскрипт (QA_REZIM=cel, и резервно кога нема embedding). Во промптот секогаш „ФАКТИ“ од правилата (присутни, гласања по точка, знамиња): бројките не ги вади LLM. Кодот ги вади речениците со бројка/име што ги нема во контекстот и изворите што не постојат; без основа -> „Не го најдов ова во снимката“ (pronajden: false). Векторите однапред: .venv\Scripts\python.exe -m app.qa.index <id…> -> demo/<id>.emb.npz (во Git); ако ги нема, се пресметуваат при првото прашање. Тест: .venv\Scripts\python.exe -m eval.prasaj [--rezim embed|cel] (9 прашања; со LLM_MOCK/EMBED_MOCK само обликот). Тековно 9/9: embedding + qwen4-6 (~29k влезни токени за 9 прашања), цел транскрипт + qwen4-6 (~62k), gpt-4.1-mini cel
+- render.yaml: deploy на Render (еден Web Service, free); LLM_API_KEY и EMBED_API_KEY се внесуваат во Render Dashboard, не во Git
 - data/sednici/<id>/: meta.json, dneven_red.txt, transkript.txt (влез, не се менуваат освен со нов Whisper); rezultat.json (излез, во .gitignore)
 - whisper_transkript.py: Whisper large-v3-turbo + VEZILKA MK LoRA, локално на RTX 4060 (не е дел од pipeline-от). Пуштање: .venv\Scripts\python.exe whisper_transkript.py <аудио.wav> <излез.txt>. Сече во најтивкиот момент меѓу 24 и 30 сек (пауза), не на точно 30 сек, за да не пресече збор. Аудиото е во C:\Users\lukas\<id>.wav
 - eval/snimi.py: регресија пред/после за правило 6 без нови LLM трошоци: `record` (ги снима LLM одговорите) пред промената, `replay` после, `sporedi` ги покажува разликите; `--data <папка>` за седници надвор од data/ (пр. нова седница). Упатство во docstring-от. Излезите во eval/snimki/ (gitignore)
@@ -44,6 +45,7 @@ Whisper транскрипт → LLM корекција (проверена во
 - Mock: $env:LLM_MOCK="1"; .venv\Scripts\python.exe -m app.pipeline.run berovo12 bitola10 aerodrom15
 - Со LLM: $env:LLM_MOCK="0"; истата команда. LLM_BASE_URL, LLM_API_KEY, LLM_MODEL се веќе поставени во околината (setx). Тековно: gpt-4.1-mini за тест; на хакатонот Gemma 4 31B преку VEZILKA.
 - Резиме на дискусијата: DISK_MODEL (тековно gpt-6.2-sol, setx); DISK_API_KEY и DISK_BASE_URL ако ги нема -> LLM_*. gpt-6.x не прифаќа temperature=0 (llm.py го изоставува).
+- „Прашај ја седницата“: QA_BASE_URL, QA_API_KEY, QA_MODEL (ако ги нема -> LLM_*). Embedding: EMBED_BASE_URL=https://litellm.vezilka.ai/v1, EMBED_MODEL=qwen3-embedding-0.6b, EMBED_API_KEY (клучот на тимот за VEZILKA; без него -> целиот транскрипт). EMBED_MOCK=1 = лажни вектори. QA на VEZILKA: QA_BASE_URL=https://litellm.vezilka.ai/v1, QA_MODEL=qwen4-6 (qwen4-1 од презентацијата не е дозволен за нашиот клуч; листа: GET /v1/models), QA_API_KEY = клучот на тимот. Qwen модели се викаат без „thinking“ (llm.py). Векторите (qwen3-embedding-0.6b) се со димензија 512.
 
 ## Очекувани резултати (регресиски тест)
 По секоја промена ова мора да важи и со mock и со LLM:
@@ -69,7 +71,7 @@ Whisper транскрипт → LLM корекција (проверена во
 3. ✅ Нацрт-записник .docx од rezultat.json, со AI дискусија (gpt-6.2-sol)
 4. Веб апликација: листа седници → екран со текст, гласања, знамиња и ▶ до видеото → преземи .docx
 5. Тест со Gemma 4 31B
-6. (ако има време) „Прашај ја седницата“ со цитати
+6. „Прашај ја седницата“: backend ✅ (app/qa/, eval/prasaj.py); фронтендот чека избор на изглед
 
 ## Git
 Гранка master. Пред работа git pull. Кратки commit пораки на македонски. Push само кога ќе кажам.

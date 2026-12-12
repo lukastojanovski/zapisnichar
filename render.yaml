@@ -17,3 +17,10 @@ services:
         value: gpt-6.2-sol
       - key: LLM_API_KEY
         sync: false
+      # „Прашај ја седницата“: embedding од VEZILKA; без EMBED_API_KEY се користи целиот транскрипт
+      - key: EMBED_BASE_URL
+        value: https://litellm.vezilka.ai/v1
+      - key: EMBED_MODEL
+        value: qwen3-embedding-0.6b
+      - key: EMBED_API_KEY
+        sync: false

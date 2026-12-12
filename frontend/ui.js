@@ -50,6 +50,9 @@ const ICONS = {
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
   back10: '<path d="M11 7L6 12l5 5"/><path d="M18 7l-5 5 5 5"/>',
   fwd10: '<path d="M13 7l5 5-5 5"/><path d="M6 7l5 5-5 5"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>',
+  send: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
   live: '<circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/><path d="M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4"/>',
 };
 export function icon(name, size = 20, sw = 2) {
