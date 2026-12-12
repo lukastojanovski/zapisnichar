@@ -115,35 +115,39 @@ function howItWorks() {
 
 /** „Точност“: бројките од eval/ (споредба со официјалните записници), по седница; најпросто: точни · flag · погрешни. */
 function accuracy(t) {
-  // „Збир“: еден голем број (погрешни), лента точни / проверки / погрешни, па по седница
+  // „Прстени“: голем прстен за сите седници (погрешни во средината) + мал прстен по седница
   const cnt = (x) => { const ok = x.za[0] + x.pv[0], flag = x.za[1] + x.pv[1], total = x.za[2] + x.pv[2]; return { ok, flag, total, wrong: total - ok - flag }; };
   const all = t.sednici.map(cnt).reduce((a, x) => ({ ok: a.ok + x.ok, flag: a.flag + x.flag, total: a.total + x.total, wrong: a.wrong + x.wrong }), { ok: 0, flag: 0, total: 0, wrong: 0 });
-  const bar = (x, size) => {
-    let i = 0;
-    const seg = (n, c) => (n ? h("i", { class: c, style: `flex:${n};--i:${i++}` }) : null);
-    return h("div", { class: "acc-bar " + size, role: "img", "aria-label": `Точни ${x.ok}, проверки ${x.flag}, погрешни ${x.wrong}` },
-      seg(x.ok, "g"), seg(x.flag, "a"), seg(x.wrong, "r"));
+  const ring = (x) => {
+    let start = 0;
+    const segs = [["g", x.ok], ["a", x.flag], ["r", x.wrong]].filter((p) => p[1] > 0).map(([c, n], i) => {
+      const len = (n / x.total) * 100;
+      const el = `<circle class="seg ${c}" cx="60" cy="60" r="48" pathLength="100" style="stroke-dasharray:${(len - 1.2).toFixed(2)} ${(101.2 - len).toFixed(2)};stroke-dashoffset:${(-(start + 0.6)).toFixed(2)};animation-delay:${i * 90}ms"/>`;
+      start += len;
+      return el;
+    }).join("");
+    return `<svg viewBox="0 0 120 120" role="img" aria-label="Точни ${x.ok}, проверки ${x.flag}, погрешни ${x.wrong}"><circle class="track" cx="60" cy="60" r="48" pathLength="100"/><g transform="rotate(-90 60 60)">${segs}</g></svg>`;
   };
-  const legend = (x) => h("div", { class: "acc-leg num" },
-    h("span", { class: "lg-g" }, h("b", {}, x.ok), " точни"),
-    h("span", { class: "lg-a" }, h("b", {}, x.flag), " проверки (flags)"),
-    h("span", { class: "lg-r" }, h("b", {}, x.wrong), " погрешни"));
-  const row = (s) => {
+  const donut = (x, ...center) => h("div", { class: "donut" }, h("div", { class: "donut-svg", html: ring(x) }), h("div", { class: "donut-c" }, ...center));
+  const mini = (s) => {
     const x = cnt(s);
-    return h("li", { class: "acc-row" },
-      h("div", {}, h("b", {}, s.ime), s.nova ? h("span", { class: "acc-new" }, "нова") : null),
-      bar(x, "sm"),
-      h("div", { class: "acc-nums num" }, h("b", {}, x.ok), " точни · ", h("b", {}, x.flag), " проверки · ", h("b", {}, x.wrong), " погрешни"));
+    return h("article", { class: "mini" },
+      donut(x, h("b", { class: "num" }, x.ok), h("small", {}, `од ${x.total}`)),
+      h("h3", {}, s.ime, s.nova ? h("span", { class: "acc-new" }, "нова") : null),
+      h("p", { class: "num" }, "проверки ", h("b", {}, x.flag), " · погрешни ", h("b", {}, x.wrong)));
   };
   return h("section", { "aria-labelledby": "h-acc" },
     h("h2", { id: "h-acc" }, "Точност"),
     h("p", { class: "acc-lede" }, "Секој број е спореден со официјалниот записник."),
-    h("div", { class: "acc-hero" }, h("div", { class: "acc-hero-n num" }, all.wrong),
-      h("div", { class: "acc-hero-t" }, h("b", {}, "погрешни броеви"), h("span", {}, `од ${all.total} споредени на ${t.sednici.length} седници`))),
-    h("div", { class: "acc-panel" }, bar(all, "lg"), legend(all),
-      h("p", { class: "acc-plain" }, h("b", {}, "Проверки (flags)"), ": бројот не е кажан на седницата, па апликацијата не погодува, туку го прашува записничарот.")),
-    h("h3", { class: "acc-sub" }, "По седница"),
-    h("ul", { class: "acc-rows" }, ...t.sednici.map(row)),
+    h("div", { class: "rings" },
+      donut(all, h("b", { class: "num" }, all.wrong), h("span", {}, "погрешни"), h("small", {}, `од ${all.total} споредени`)),
+      h("div", { class: "ring-side" },
+        h("div", { class: "acc-leg num" },
+          h("span", { class: "lg-g" }, h("b", {}, all.ok), " точни"),
+          h("span", { class: "lg-a" }, h("b", {}, all.flag), " проверки (flags)"),
+          h("span", { class: "lg-r" }, h("b", {}, all.wrong), " погрешни")),
+        h("p", { class: "acc-plain" }, h("b", {}, "Проверки (flags)"), ": бројот не е кажан на седницата, па апликацијата не погодува, туку го прашува записничарот."))),
+    h("div", { class: "minis" }, ...t.sednici.map(mini)),
     h("p", { class: "acc-note" }, h("b", {}, "Нова"), ": седница што не била користена при развојот на апликацијата. ",
       "Whisper испушти 30 секунди од нејзината снимка (00:45:21), па тој дел е транскрибиран уште еднаш."));
 }
