@@ -22,11 +22,12 @@ SYSTEM = """Одговараш на прашања за една седница 
 Правила:
 1. Користи САМО ФАКТИ и ИЗВАДОЦИ подолу. Ништо друго не знаеш за седницата.
 2. Бројките за присутни и гласања препиши ги САМО од ФАКТИ. Не собирај, не одземај и не измислувај бројки. Смееш да споредиш бројки од ФАКТИ (пр. која точка има најмногу).
-3. Ако во ФАКТИ пишува „не е кажано“, кажи дека бројот не е кажан во снимката. Не погодувај.
+3. Ако во ФАКТИ пишува „не е кажано“, кажи дека бројот не е кажан во снимката. Не погодувај и не пишувај никаква бројка за тоа, ниту 0 (и „нема против“ без бројка не значи 0).
 4. Ако одговорот го нема во ФАКТИ и ИЗВАДОЦИ, одговори точно: „Не го најдов ова во снимката.“
 5. Кратко: од 1 до 4 реченици. Без наслови, без листи.
 6. Во „izvori“ наведи ги временските ознаки (hh:mm:ss) од ФАКТИ или ИЗВАДОЦИ на кои се темели одговорот.
-7. Ако прашањето се надоврзува на претходното („таа точка“, „тоа“, „објасни повеќе“), користи го ПРЕТХОДНИОТ РАЗГОВОР за да разбереш за што се прашува, но одговорот пак земи го само од ФАКТИ и ИЗВАДОЦИ.
+7. Прашањето може да е напишано на латиница („kolku glasale za tocka 2“) или со печатни грешки: разбери го по смисла и одговори на кирилица.
+8. Ако прашањето се надоврзува на претходното („таа точка“, „тоа“, „објасни повеќе“), користи го ПРЕТХОДНИОТ РАЗГОВОР за да разбереш за што се прашува, но одговорот пак земи го само од ФАКТИ и ИЗВАДОЦИ.
 Врати САМО JSON: {"odgovor": "...", "izvori": ["hh:mm:ss"]}"""
 
 
@@ -102,6 +103,30 @@ def rezim() -> str:
     return "embed" if r == "embed" and embed.dostapen() else "cel"
 
 
+LAT = [("dzh", "џ"), ("dž", "џ"), ("gj", "ѓ"), ("kj", "ќ"), ("lj", "љ"), ("nj", "њ"), ("dz", "ѕ"), ("zh", "ж"), ("ch", "ч"), ("sh", "ш"),
+       ("ž", "ж"), ("č", "ч"), ("š", "ш"), ("ć", "ќ"), ("đ", "ѓ"), ("a", "а"), ("b", "б"), ("v", "в"), ("g", "г"), ("d", "д"), ("e", "е"),
+       ("z", "з"), ("i", "и"), ("j", "ј"), ("k", "к"), ("l", "л"), ("m", "м"), ("n", "н"), ("o", "о"), ("p", "п"), ("r", "р"), ("s", "с"),
+       ("t", "т"), ("u", "у"), ("f", "ф"), ("h", "х"), ("c", "ц"), ("w", "в"), ("y", "ј"), ("q", "ќ"), ("x", "кс")]
+
+
+def kirilica(t: str) -> str | None:
+    """Прашање на латиница -> кирилица (за пребарувањето и како помош на моделот). None ако е веќе на кирилица."""
+    lat = len(re.findall(r"[A-Za-zčćđšžČĆĐŠŽ]", t))
+    if lat < max(3, len(re.findall(r"[А-Яа-яЃЌЉЊЏЅЈѓќљњџѕј]", t))):
+        return None
+    out, i, low = [], 0, t.lower()
+    while i < len(t):
+        for a, b in LAT:
+            if low.startswith(a, i):
+                out.append(b.upper() if t[i].isupper() else b)
+                i += len(a)
+                break
+        else:
+            out.append(t[i])
+            i += 1
+    return "".join(out)
+
+
 def _istorija(ist: list[dict] | None) -> list[dict]:
     """Последните 3 прашања и одговори од разговорот (скратени), за прашања што се надоврзуваат."""
     out = []
@@ -116,7 +141,8 @@ def odgovori(sid: str, rez: dict, prasanje: str, istorija: list[dict] | None = N
     fk = fakti(rez)
     ist = _istorija(istorija)
     # пребарувањето го зема и претходното прашање: „За што е таа точка?“ сама нема што да најде
-    baranje = " ".join([x["prasanje"] for x in ist[-1:]] + [prasanje])
+    kir = kirilica(prasanje)
+    baranje = " ".join([x["prasanje"] for x in ist[-1:]] + [kir or prasanje])
     rz = rezim()
     if rz == "embed":
         try:
@@ -134,10 +160,11 @@ def odgovori(sid: str, rez: dict, prasanje: str, istorija: list[dict] | None = N
     else:
         razg = "".join(f"П: {x['prasanje']}\nО: {x['odgovor']}\n" for x in ist)
         razg = f"\n\nПРЕТХОДЕН РАЗГОВОР:\n{razg}" if razg else ""
-        d = _json(llm.chat(SYSTEM, f"{kontekst}{razg}\n\nПРАШАЊЕ: {prasanje}", prefix="QA", timeout=45))
+        pr = f"{prasanje}\n(на кирилица, автоматски: {kir})" if kir else prasanje
+        d = _json(llm.chat(SYSTEM, f"{kontekst}{razg}\n\nПРАШАЊЕ: {pr}", prefix="QA", timeout=45))
 
     # проверка: само наспроти фактите, извадоците и прашањата (претходните одговори не се извор)
-    odg, problemi = proveri(d["odgovor"], kontekst + "\n" + prasanje + "\n" + " ".join(x["prasanje"] for x in ist))
+    odg, problemi = proveri(d["odgovor"], kontekst + "\n" + prasanje + "\n" + (kir or "") + "\n" + " ".join(x["prasanje"] for x in ist))
     pronajden = bool(odg) and "не го најдов" not in odg.lower()
     if not pronajden:
         odg = NE_NAJDOV
