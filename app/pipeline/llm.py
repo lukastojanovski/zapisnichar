@@ -25,7 +25,7 @@ def chat(system: str, user: str, prefix: str = "LLM", timeout: float | None = No
         return user
     from openai import BadRequestError, OpenAI  # увоз тука, за mock да работи и без инсталиран openai
     client = OpenAI(base_url=_env(prefix, "BASE_URL") or None, api_key=_env(prefix, "API_KEY"),
-                    timeout=timeout, max_retries=0 if timeout else 2)
+                    timeout=timeout, max_retries=1 if timeout else 2)
     model = _env(prefix, "MODEL")
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     # Qwen на VEZILKA: без чекорот „размислување“, за побрз одговор
