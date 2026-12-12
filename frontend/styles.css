@@ -180,6 +180,7 @@ button:disabled { cursor: not-allowed; }
 .now { display: grid; gap: 4px; }
 .now b { font-size: 20px; font-weight: 600; letter-spacing: -0.005em; }
 .now span { font-size: 15px; color: var(--ink-soft); }
+.clip-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; background: var(--blue-tint); font: 600 15px/1.3 var(--ui); color: var(--ink); }
 .seek-row { display: flex; gap: 8px; }
 .seek-row .btn { flex: none; }
 .seek-row .grow { flex: 1; }
@@ -371,6 +372,7 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
   .ws-head .dl { padding: 0 14px; }
   .video { padding: 0; gap: 0; border-right: 0; overflow: visible; background: #0B1424; }
   .video .now, .video .seek-row { display: none; }
+  .video .clip-range { padding: 8px 16px; font-size: 14px; background: transparent; color: #C6D3E8; }
   .tape { padding: 4px 16px 6px; }
   .tape-top { display: none; }
   .tabs { border-bottom: 0; border-top: 1px solid var(--rule); padding-bottom: var(--safe-b); }

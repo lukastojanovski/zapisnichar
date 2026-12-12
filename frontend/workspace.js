@@ -22,7 +22,8 @@ export function openWorkspace(root, id, rez, opts = {}) {
   const tape = h("nav", { class: "tape", "aria-label": "Лента на седницата" });
   const playerBox = h("div", { class: "player" });
   const now = h("div", { class: "now" });
-  const video = h("section", { class: "video", "aria-label": "Видео од седницата" }, playerBox, now,
+  const clipBox = rez.isecok ? h("div", { class: "clip-range" }) : null;  // исечок: од-до, се пополнува подолу
+  const video = h("section", { class: "video", "aria-label": "Видео од седницата" }, playerBox, clipBox, now,
     h("div", { class: "seek-row" },
       h("button", { class: "btn", onClick: () => player.nudge(-10), "aria-label": "10 секунди назад" }, "−10 с"),
       h("button", { class: "btn btn-outline grow", onClick: () => player.seek(ui.now) }, icon("play", 16), "Пушти од тука"),
@@ -39,6 +40,10 @@ export function openWorkspace(root, id, rez, opts = {}) {
   });
   const seek = (ts) => { const s = typeof ts === "number" ? ts : tsSec(ts); if (s == null) return; ui.now = s; player.seek(s); paintNow(); };
   const tsBtn = (ts, label) => h("button", { class: "ts", onClick: () => seek(ts), "aria-label": `Пушти го видеото од ${ts}${label ? ", " + label : ""}` }, ts);
+  if (clipBox && rez.linii.length) {
+    const L = rez.linii;
+    clipBox.append(h("span", {}, "Исечок за преглед:"), tsBtn(L[0].ts, "почеток на исечокот"), "–", tsBtn(L[L.length - 1].ts, "крај на исечокот"));
+  }
 
   // ---------- пресметки ----------
   const stateOf = (c) => checkState(c, rez, store.izmeni, store.status);
@@ -51,12 +56,13 @@ export function openWorkspace(root, id, rez, opts = {}) {
 
   // ---------- заглавие ----------
   function paintHead() {
-    head.replaceChildren(
+    // replaceChildren(null) пишува „null“, затоа празните делови се филтрираат
+    head.replaceChildren(...[
       h("a", { class: "back", href: "#/", "aria-label": "Назад кон седниците" }, icon("back", 20), h("span", {}, "Седници")),
       h("div", { class: "ws-title" }, h("b", {}, rez.meta.ime), h("span", { class: "num" }, `${fmtDate(rez.meta.datum)}, ${plural(rez.tocki.length, "точка", "точки")}`)),
       rez.isecok || !hasChanges() ? null : h("span", { class: "saved" }, icon("check", 16, 2.4), "Зачувано во прелистувачот"),
       h("button", { class: "btn undo", disabled: !store.canUndo(), onClick: () => store.undo() }, icon("undo", 18), "Врати"),
-      h("button", { class: "btn dl", onClick: openDownload }, icon("down", 18), h("span", {}, isPhone() ? "Преземи" : "Преземи записник")));
+      h("button", { class: "btn dl", onClick: openDownload }, icon("down", 18), h("span", {}, isPhone() ? "Преземи" : "Преземи записник"))].filter(Boolean));
   }
 
   // ---------- лента на седницата ----------
