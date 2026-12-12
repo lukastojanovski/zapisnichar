@@ -22,44 +22,42 @@ function problem(err, retry) {
 }
 
 // ---------- почетна ----------
-function sessionRow(s, nova = false) {
+// ---------- картичка на седница ----------
+/** Состојба на проверките, кратко: {kind: done|must|check, short, long, mini}. */
+function checkState(s) {
   const sum = summaryOf(s.id);
   const total = sum ? sum.total : s.znaminja.visoka + s.znaminja.sredna + s.znaminja.niska;
   const open = sum ? sum.open : total;
-  const red = sum ? null : s.znaminja.visoka;
-  let state;
-  if (open === 0) {
-    state = h("span", { class: "done" }, icon("check", 18, 2.6), total ? "Проверено, спремно за преземање" : "Нема ништо за проверка");
-  } else {
-    const parts = sum
-      ? [h("span", { class: "check" }, `Остануваат ${plural(open, "проверка", "проверки")} од ${total}`)]
-      : [red ? h("span", { class: "must" }, `${red} за пополнување`) : null,
-         red && total - red ? ", " : null,
-         total - red ? h("span", { class: "check" }, `${total - red} за проверка`) : null];
-    state = h("span", {}, ...parts);
-  }
-  // папка: јазиче со општината, грб, седница; целата картичка е линк (главниот линк се шири преку ::after)
+  const red = sum ? 0 : s.znaminja.visoka;
+  if (open === 0) return { kind: "done", short: total ? "Проверено" : "Нема за проверка", long: total ? "Проверено, спремно за преземање" : "Нема ништо за проверка" };
+  if (red) return { kind: "must", short: `${red} за пополнување`, long: `${red} за пополнување, ${plural(open, "проверка", "проверки")} вкупно`, mini: red };
+  return { kind: "check", short: plural(open, "проверка", "проверки"), long: `Остануваат ${plural(open, "проверка", "проверки")} од ${total}`, mini: open };
+}
+
+function sessionRow(s, nova = false) {
+  const st = checkState(s);
   const o = OPSTINI[s.opstina] || { ime: s.opstina };
   const naslov = s.ime.replace(/\s+на Општина\s+\S+$/, "");
+  // статус горе десно, до јазичето (дискретно); на тесен екран само бројката
+  const status = h("div", { class: `fs is-${st.kind}`, title: st.long, "aria-label": st.long },
+    h("i", { "aria-hidden": "true" }), h("span", { class: "fs-l" }, st.short),
+    h("span", { class: "fs-s num" }, st.kind === "done" ? icon("check", 14, 2.6) : String(st.mini)));
   return h("article", { class: "folder" + (nova ? " is-new" : "") },
     h("div", { class: "folder-tab" }, h("span", {}, `Општина ${o.ime}`), nova ? h("b", { class: "tag-new" }, "нова") : null),
+    status,
     h("div", { class: "folder-body" },
       o.grb ? h("img", { class: "grb", src: o.grb, alt: `Грб на Општина ${o.ime}`, width: 44, height: 60, loading: "lazy", decoding: "async" }) : null,
       h("div", { class: "folder-main" },
-        h("h3", {}, h("a", { class: "folder-link", href: `#/s/${s.id}` }, naslov)),
+        h("h3", {}, naslov),
         h("div", { class: "reg-meta num" },
-          h("span", {}, fmtDate(s.datum)), h("span", {}, plural(s.tocki, "точка", "точки")), h("span", {}, plural(s.glasanja, "гласање", "гласања"))),
-        nova ? h("p", { class: "new-note" }, "Системот не ја видел оваа седница додека се развиваше, па е вистински тест.") : null,
-        h("div", { class: "reg-state" }, state,
-          total ? h("div", { class: "segbar", role: "progressbar", "aria-label": `Проверено ${total - open} од ${total}`,
-            "aria-valuenow": total - open, "aria-valuemin": 0, "aria-valuemax": total },
-            ...Array.from({ length: total }, (_, i) => h("span", { class: i < total - open ? "on" : "" }))) : null))),
-    h("div", { class: "folder-foot" },
-      h("div", { class: "foot-l" },
-        h("a", { class: "btn btn-quiet", href: s.video, target: "_blank", rel: "noopener", "aria-label": `Видео од ${s.ime} на YouTube` }, icon("play", 14), "Видео"),
-        h("button", { class: "btn btn-quiet btn-ask", type: "button", "aria-haspopup": "dialog", "aria-label": `Прашај ја ${naslov}, Општина ${o.ime}`,
-          onClick: (e) => openAsk({ ...s, grb: o.grb, opstinaIme: o.ime }, e.currentTarget) }, icon("chat", 18), "Прашај")),
-      h("span", { class: "folder-open", "aria-hidden": "true" }, "Отвори", icon("back", 16))));
+          h("span", {}, fmtDate(s.datum)), h("span", {}, plural(s.tocki, "точка", "точки")), h("span", {}, plural(s.glasanja, "гласање", "гласања")),
+          h("a", { class: "vid-link", href: s.video, target: "_blank", rel: "noopener", "aria-label": `Видео од ${s.ime} на YouTube` }, icon("play", 12), "Видео")),
+        nova ? h("p", { class: "new-note" }, "Системот не ја видел оваа седница додека се развиваше, па е вистински тест.") : null),
+      h("div", { class: "folder-acts" },
+          h("a", { class: "btn btn-primary act-work", href: `#/s/${s.id}` }, "Обработи ја седницата", icon("back", 16, 2.4)),
+          h("button", { class: "btn act-ask", type: "button", "aria-haspopup": "dialog", "aria-label": "Прашај ја седницата, AI разговор",
+            onClick: (e) => openAsk({ ...s, grb: o.grb, opstinaIme: o.ime }, e.currentTarget) },
+            icon("chat", 18), "Прашај ја седницата", h("span", { class: "ai-pill", "aria-hidden": "true" }, "AI")))));
 }
 
 // грбови: Wikimedia Commons (кредит во подножјето)

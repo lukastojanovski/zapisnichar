@@ -490,26 +490,14 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
 .folder-body { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 18px; padding: 18px 20px 16px; }
 .grb { width: 44px; height: auto; align-self: start; }
 .folder h3 { font-size: 18px; line-height: 1.3; font-weight: 600; text-wrap: balance; }
-.folder-link { color: inherit; text-decoration: none; }
-.folder-link::after { content: ""; position: absolute; inset: -31px 0 0 0; }  /* целата папка (и јазичето) е кликлива */
-.folder-link:focus-visible { outline: none; }
-.folder:has(.folder-link:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
 .folder .reg-meta { margin-top: 4px; }
-.folder .reg-state { margin-top: 12px; }
 .new-note { margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--green); }
-.folder-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px 12px; border-top: 1px solid #E3E8EF; }
-.folder-foot .btn-quiet { position: relative; z-index: 1; }
 .btn-quiet { min-height: 40px; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--blue); background: var(--blue-tint); border-color: transparent; }
-.folder-open { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--blue); }
-.folder-open svg { transform: rotate(180deg); transition: transform 180ms var(--ease); }
-.folder:active { transform: scale(0.995); }
 @media (hover: hover) and (pointer: fine) {
-  .folder:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -8px rgba(20,33,61,0.22); border-color: #A9B6C9; }
-  .folder:hover .folder-open svg { transform: rotate(180deg) translateX(-3px); }
   .btn-quiet:hover { background: #D9E3F1; }
 }
-@media (max-width: 899px) { .folders { grid-template-columns: minmax(0, 1fr); } .folder-body { padding: 16px; gap: 14px; } .folder-foot { padding: 8px 16px 10px; } }
-@media (prefers-reduced-motion: reduce) { .folder { animation: none; } .folder:hover, .folder:active { transform: none; } }
+@media (max-width: 899px) { .folders { grid-template-columns: minmax(0, 1fr); } .folder-body { padding: 16px; gap: 14px; } }
+@media (prefers-reduced-motion: reduce) { .folder { animation: none; } }
 .home-foot p + p { margin-top: 6px; }
 .credits { font-size: 13px; }
 .credits a { color: inherit; text-underline-offset: 2px; }
@@ -580,8 +568,6 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
 .how-col { display: grid; gap: 2px; }
 
 /* ===== „Прашај ја седницата“ (лист) ===== */
-.folder-foot .foot-l { display: flex; flex-wrap: wrap; gap: 8px; }
-.btn-ask { gap: 8px; }
 .qa-sheet { position: fixed; inset: 0; z-index: 100; overflow: hidden; }
 .qa-scrim { position: absolute; inset: 0; background: rgba(20, 33, 61, 0.46); opacity: 0; transition: opacity 200ms ease-out; }
 .qa-sheet[data-open] .qa-scrim { opacity: 1; }
@@ -627,3 +613,30 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
   .qa-head { padding-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .qa-panel, .qa-sheet[data-open] .qa-panel { transition: none; } .qa-q, .qa-a, .qa-quote { animation: none; } }
+
+/* ===== картичка на седница: статус горе десно + две дејства ===== */
+.folders { margin-bottom: 44px; }
+.folder-body { grid-template-rows: auto 1fr; }
+.folder-main { min-width: 0; }
+.vid-link { display: inline-flex; align-items: center; gap: 5px; color: var(--blue); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+/* копчињата на дното, преку целата ширина: на исто ниво во сите картички од редот */
+.folder-acts { grid-column: 1 / -1; align-self: end; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 4px; }
+.folder-acts .btn { min-height: 46px; padding: 0 12px; font-size: 15px; }
+.act-work svg { transform: rotate(180deg); transition: transform 180ms var(--ease); }
+.act-ask { background: var(--blue-tint); border-color: transparent; color: var(--blue); font-weight: 600; }
+.ai-pill { font: 700 11px/1 var(--ui); letter-spacing: 0.04em; padding: 4px 6px 3px; border-radius: 4px; background: var(--blue); color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .act-work:hover { background: #102D58; border-color: #102D58; }
+  .act-work:hover svg { transform: rotate(180deg) translateX(-3px); }
+  .act-ask:hover { background: #D9E3F1; }
+}
+.fs { position: absolute; bottom: 100%; right: 0; height: 30px; display: inline-flex; align-items: center; gap: 8px;
+  font: 500 13px/1 var(--ui); color: var(--ink-soft); white-space: nowrap; }
+.fs.is-done { color: var(--green); } .fs.is-check { color: var(--amber-ink); } .fs.is-must { color: var(--red); }
+.fs i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.fs.is-check i { background: var(--amber); }
+.fs-s { display: none; align-items: center; font-weight: 700; }
+@media (max-width: 479px) {
+  .fs-l { display: none; } .fs-s { display: inline-flex; }
+  .folder-acts { grid-template-columns: minmax(0, 1fr); }
+}
