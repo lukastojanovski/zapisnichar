@@ -567,7 +567,7 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
 .qa-card.is-flag { border-color: #F0D58A; background: var(--amber-bg); }
 .qa-tag { display: inline-flex; align-items: center; width: fit-content; font: 600 12px/1 var(--ui); letter-spacing: 0.02em; padding: 4px 7px; border-radius: 4px; background: var(--blue-tint); color: var(--blue); }
 .qa-tag.none { background: #ECEEF2; color: var(--ink-soft); }
-.qa-text { margin: 0; font-size: 16px; line-height: 1.5; }
+.qa-text { margin: 0; font-size: 16px; line-height: 1.5; white-space: pre-line; }
 .qa-hint { margin: 0; font-size: 14px; color: var(--ink-soft); }
 .qa-src { display: grid; gap: 8px; }
 .qa-src-label { font-size: 13px; color: var(--ink-soft); }

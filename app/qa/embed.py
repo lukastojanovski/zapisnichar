@@ -10,11 +10,14 @@
 import hashlib
 import os
 import re
+import threading
+import time
 
 import numpy as np
 
 INSTRUKCIJA = "Instruct: Given a question about a municipal council session, retrieve the relevant passages\nQuery: "
 MOCK_DIM = 256
+_RED = threading.Lock()  # VEZILKA: едно барање во исто време по клуч и модел (инаку 429)
 
 
 def _env(name: str) -> str | None:
@@ -56,7 +59,15 @@ def vektori(texts: list[str], timeout: float = 30) -> np.ndarray:
     client = OpenAI(base_url=_env("BASE_URL") or None, api_key=_env("API_KEY"), timeout=timeout, max_retries=1)
     out = []
     for i in range(0, len(texts), 64):
-        r = client.embeddings.create(model=os.environ.get("EMBED_MODEL"), input=texts[i:i + 64])
+        with _RED:
+            for obid in range(3):
+                try:
+                    r = client.embeddings.create(model=os.environ.get("EMBED_MODEL"), input=texts[i:i + 64])
+                    break
+                except Exception as e:
+                    if type(e).__name__ != "RateLimitError" or obid == 2:
+                        raise
+                    time.sleep(1)
         out.extend(d.embedding for d in sorted(r.data, key=lambda d: d.index))
     return _normalizi(np.array(out, dtype=np.float32))
 

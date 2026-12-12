@@ -11,6 +11,8 @@
 import json
 import os
 import re
+import threading
+import time
 
 from ..pipeline import llm
 from . import embed, index
@@ -24,7 +26,7 @@ SYSTEM = """Одговараш на прашања за една седница 
 2. Бројките за присутни и гласања препиши ги САМО од ФАКТИ. Не собирај, не одземај и не измислувај бројки. Смееш да споредиш бројки од ФАКТИ (пр. која точка има најмногу).
 3. Ако во ФАКТИ пишува „не е кажано“, кажи дека бројот не е кажан во снимката. Не погодувај и не пишувај никаква бројка за тоа, ниту 0 (и „нема против“ без бројка не значи 0).
 4. Ако одговорот го нема во ФАКТИ и ИЗВАДОЦИ, одговори точно: „Не го најдов ова во снимката.“
-5. Кратко: од 1 до 4 реченици. Без наслови, без листи.
+5. Кратко: од 1 до 4 кратки реченици. Без наслови, без листи. Не пишувај сè во една долга реченица.
 6. Во „izvori“ наведи ги временските ознаки (hh:mm:ss) од ФАКТИ или ИЗВАДОЦИ на кои се темели одговорот.
 7. Прашањето може да е напишано на латиница („kolku glasale za tocka 2“) или со печатни грешки: разбери го по смисла и одговори на кирилица.
 8. Ако прашањето се надоврзува на претходното („таа точка“, „тоа“, „објасни повеќе“), користи го ПРЕТХОДНИОТ РАЗГОВОР за да разбереш за што се прашува, но одговорот пак земи го само од ФАКТИ и ИЗВАДОЦИ.
@@ -128,6 +130,75 @@ def kirilica(t: str) -> str | None:
     return "".join(out)
 
 
+def _svedi(t: str) -> str:
+    """За препознавање на прашање: мали букви, ч/ш/ж како ц/с/з („сто се зборувасе“ од латиница = „што се зборуваше“)."""
+    return re.sub(r"\s+", " ", t.lower().translate(str.maketrans("чшжќѓ", "цсзкг"))).strip(" ?!.,")
+
+
+_SEDN = r"(на|во|за) (оваа |таа )?седница\w*( на советот)?"
+PREGLED = [re.compile(p) for p in (
+    rf"^(за )?сто (се |беше |бесе |има |имаше |имасе )?(зборува\w*|дискутира\w*|разговара\w*|расправа\w*|разгледува\w*|одлуц\w*|реси\w*|слуци\w*|работе\w*|стана\w* збор)( {_SEDN})?$",
+    r"^за сто (беше|бесе|е|биле|била) (оваа |таа )?седница\w*$",
+    rf"^кои тоцки (беа |се |имаше |имасе |ги имаше |ги имасе )?((на|во) дневн\w* ред|{_SEDN})$",
+    r"^(кој|каков|сто) (беше|бесе|е|имаше|имасе) (на )?дневн\w* ред$",
+    rf"^(дај |дади |направи )?(ми )?(кратко )?(резиме|преглед)( {_SEDN})?$",
+    r"^(накратко )?(сумаризирај|сумирај|резимирај)( ми)?( ја)?( (оваа |таа )?седница\w*)?( накратко)?$",
+)]
+
+
+def e_pregled(prasanje: str) -> bool:
+    """Општо прашање за целата седница („За што се зборуваше?“, „Кои точки беа на дневниот ред?“)."""
+    q = _svedi(prasanje)
+    return any(p.search(q) for p in PREGLED)
+
+
+def pregled(rez: dict) -> dict:
+    """Преглед на седницата од фактите, без LLM: точки по ред со гласањето."""
+    po_ts = {}
+    for g in rez["glasanja"]:
+        po_ts.setdefault(g["ts"], g)
+    redovi, izvori = [], []
+    for t in rez["tocki"]:
+        glas = []
+        for ts in t.get("glasanja") or []:
+            g = po_ts[ts]
+            b = [f"{g['za']} ЗА" if g["za"] is not None else "бројот ЗА не е кажан"]
+            b += [f"{g['protiv']} ПРОТИВ"] if g["protiv"] else []
+            b += [f"{g['vozdrzani']} {'ВОЗДРЖАН' if g['vozdrzani'] == 1 else 'ВОЗДРЖАНИ'}"] if g["vozdrzani"] else []
+            glas.append(", ".join(b))
+        redovi.append(f"{t['n']}. {t['naslov'].rstrip('.')} ({'; '.join(glas) if glas else 'без гласање во снимката'})")
+        if t.get("ts"):
+            izvori.append({"ts": t["ts"], "citat": f"Почеток на точка {t['n']}: {t['naslov']}"[:220], "video": _video(rez, t["ts"])})
+    n = len(rez["tocki"])
+    return {"odgovor": f"На дневниот ред {'беше 1 точка' if n == 1 else f'беа {n} точки'}:\n" + "\n".join(redovi),
+            "izvori": izvori, "ai": False, "pronajden": True, "rezim": "pregled", "provereno": []}
+
+
+# VEZILKA: само едно барање во исто време по клуч и модел (инаку 429), па барањата одат едно по друго
+_RED = threading.Lock()
+
+
+def _model(user: str) -> str:
+    """Одговор од QA моделот; ако е зафатен или недостапен, од LLM_* (ако има посебен клуч)."""
+    rezerva = bool(os.environ.get("QA_API_KEY") and os.environ.get("LLM_API_KEY"))
+    if _RED.acquire(timeout=15 if rezerva else 60):
+        try:
+            for obid in range(3):
+                try:
+                    return llm.chat(SYSTEM, user, prefix="QA", timeout=25)
+                except Exception as e:
+                    if type(e).__name__ == "RateLimitError" and obid < 2:
+                        time.sleep(1.5)
+                        continue
+                    if not rezerva:
+                        raise
+                    print(f"[prasaj] QA моделот не одговори, резерва LLM_*: {type(e).__name__}: {str(e)[:200]}", flush=True)
+                    break
+        finally:
+            _RED.release()
+    return llm.chat(SYSTEM, user, prefix="LLM", timeout=30)
+
+
 def _istorija(ist: list[dict] | None) -> list[dict]:
     """Последните 3 прашања и одговори од разговорот (скратени), за прашања што се надоврзуваат."""
     out = []
@@ -139,6 +210,8 @@ def _istorija(ist: list[dict] | None) -> list[dict]:
 
 
 def odgovori(sid: str, rez: dict, prasanje: str, istorija: list[dict] | None = None) -> dict:
+    if e_pregled(kirilica(prasanje) or prasanje):
+        return pregled(rez)
     fk = fakti(rez)
     ist = _istorija(istorija)
     # пребарувањето го зема и претходното прашање: „За што е таа точка?“ сама нема што да најде
@@ -154,6 +227,7 @@ def odgovori(sid: str, rez: dict, prasanje: str, istorija: list[dict] | None = N
         parc = index.parcinja(rez)
     kontekst = _kontekst(fk, parc)
 
+    za_proverka = kontekst + "\n" + prasanje + "\n" + (kir or "") + "\n" + " ".join(x["prasanje"] for x in ist)
     if llm.is_mock():  # без LLM: првото најсродно парче (за тест на рутата и проверката)
         prv = next((x for x in parc if x.get("top")), parc[0] if parc else None)
         d = {"odgovor": f"Најблиску до прашањето е изјавата во {prv['ts']}." if prv else NE_NAJDOV,
@@ -162,10 +236,24 @@ def odgovori(sid: str, rez: dict, prasanje: str, istorija: list[dict] | None = N
         razg = "".join(f"П: {x['prasanje']}\nО: {x['odgovor']}\n" for x in ist)
         razg = f"\n\nПРЕТХОДЕН РАЗГОВОР:\n{razg}" if razg else ""
         pr = f"{prasanje}\n(на кирилица, автоматски: {kir})" if kir else prasanje
-        d = _json(llm.chat(SYSTEM, f"{kontekst}{razg}\n\nПРАШАЊЕ: {pr}", prefix="QA", timeout=45))
+        user = f"{kontekst}{razg}\n\nПРАШАЊЕ: {pr}"
+        d = _json(_model(user))
+        if d["odgovor"] and not proveri(d["odgovor"], za_proverka)[0]:
+            # проверката го извадила целиот одговор: уште еден обид, со кажано што не е во снимката
+            p = "; ".join(proveri(d["odgovor"], za_proverka)[1])[:600]
+            d = _json(_model(f"{user}\n\nПретходниот обид беше одбиен: {p}. Одговори пак, со кратки реченици и само со зборови и бројки од ФАКТИ и ИЗВАДОЦИ.")) or d
 
     # проверка: само наспроти фактите, извадоците и прашањата (претходните одговори не се извор)
-    odg, problemi = proveri(d["odgovor"], kontekst + "\n" + prasanje + "\n" + (kir or "") + "\n" + " ".join(x["prasanje"] for x in ist))
+    odg, problemi = proveri(d["odgovor"], za_proverka)
+    if not llm.is_mock() and (not odg or "не го најдов" in odg.lower()) and os.environ.get("QA_API_KEY") and os.environ.get("LLM_API_KEY"):
+        # „не го најдов“ понекогаш е погрешно: второ мислење од резервниот модел, со истите извадоци и истата проверка
+        try:
+            d2 = _json(llm.chat(SYSTEM, user, prefix="LLM", timeout=25))
+            odg2, p2 = proveri(d2["odgovor"], za_proverka)
+            if odg2 and "не го најдов" not in odg2.lower():
+                d, odg, problemi = d2, odg2, p2
+        except Exception as e:
+            print(f"[prasaj] второ мислење: {type(e).__name__}: {str(e)[:200]}", flush=True)
     pronajden = bool(odg) and "не го најдов" not in odg.lower()
     if not pronajden:
         odg = NE_NAJDOV
