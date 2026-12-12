@@ -1,5 +1,13 @@
 // Мали помошни функции за DOM, време, икони, известувања и дијалози.
 
+// append/replaceChildren(null) во прелистувачот пишуваат текст „null“: празните делови (null, undefined, false) се прескокнуваат секаде.
+for (const P of [Element.prototype, DocumentFragment.prototype]) {
+  for (const m of ["append", "prepend", "replaceChildren"]) {
+    const orig = P[m];
+    P[m] = function (...kids) { return orig.apply(this, kids.filter((k) => k != null && k !== false)); };
+  }
+}
+
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -77,7 +85,7 @@ export function dialog(build, { label } = {}) {
   const box = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-label": label || "" });
   const close = () => { scrim.remove(); document.removeEventListener("keydown", onKey); prev && prev.focus && prev.focus(); };
   const onKey = (e) => { if (e.key === "Escape") close(); };
-  box.append(...[].concat(build(close)));
+  box.append(...[build(close)].flat(Infinity).filter((x) => x != null && x !== false));
   scrim.append(box);
   scrim.addEventListener("click", (e) => { if (e.target === scrim) close(); });
   document.addEventListener("keydown", onKey);
@@ -94,13 +102,13 @@ export function popover(anchor, build) {
   const pop = h("div", { class: "popover" + (phone ? " as-sheet" : ""), role: "dialog", "aria-modal": "true" });
   const close = () => { pop.remove(); scrim.remove(); document.removeEventListener("keydown", onKey); anchor.focus(); };
   const onKey = (e) => { if (e.key === "Escape") close(); };
-  pop.append(...[].concat(build(close)));
+  pop.append(...[build(close)].flat(Infinity).filter((x) => x != null && x !== false));
   scrim.addEventListener("click", close);
   document.addEventListener("keydown", onKey);
   document.body.append(scrim, pop);
   if (!phone) {
     const r = anchor.getBoundingClientRect();
-    const w = 300, hgt = pop.offsetHeight;
+    const w = pop.offsetWidth || 300, hgt = pop.offsetHeight;
     let left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), window.innerWidth - w - 12);
     let top = r.bottom + 10;
     if (top + hgt > window.innerHeight - 12) top = Math.max(12, r.top - hgt - 10);

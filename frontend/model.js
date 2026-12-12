@@ -132,7 +132,7 @@ export function predmetOptions(rez) {
     "Дневен ред",
     "Дневен ред со дополнувањето",
     "Дополнување на дневниот ред",
-    ...rez.tocki.map((t) => `Дополнување: точка ${t.n}, ${t.naslov.length > 60 ? t.naslov.slice(0, 58).trim() + "…" : t.naslov}`),
+    ...rez.tocki.map((t) => `Дополнување: точка ${t.n}, ${t.naslov}`),
   ];
 }
 

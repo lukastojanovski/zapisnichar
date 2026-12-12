@@ -40,6 +40,10 @@ export function openWorkspace(root, id, rez, opts = {}) {
   });
   const seek = (ts) => { const s = typeof ts === "number" ? ts : tsSec(ts); if (s == null) return; ui.now = s; player.seek(s); paintNow(); };
   const tsBtn = (ts, label) => h("button", { class: "ts", onClick: () => seek(ts), "aria-label": `Пушти го видеото од ${ts}${label ? ", " + label : ""}` }, ts);
+  // гласање: ознаката е кога е кажан резултатот; видеото почнува 15 с порано, за да се слушне и повикот за гласање
+  const VOTE_LEAD = 15;
+  const voteSeek = (ts) => { const s = tsSec(ts); if (s != null) seek(Math.max(B.start, s - VOTE_LEAD)); };
+  const voteBtn = (ts) => h("button", { class: "ts", onClick: () => voteSeek(ts), "aria-label": `Пушти го гласањето од ${ts} (видеото почнува ${VOTE_LEAD} секунди порано)` }, ts);
   if (clipBox && rez.linii.length) {
     const L = rez.linii;
     clipBox.append(h("span", {}, "Исечок за преглед:"), tsBtn(L[0].ts, "почеток на исечокот"), "–", tsBtn(L[L.length - 1].ts, "крај на исечокот"));
@@ -247,7 +251,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
         h("h1", { class: "q" }, "Колку советници гласаа ЗА?"),
         h("p", { class: "q-sub about" }, voteAbout(c.vote)),
         h("div", { class: "quote" }, h("p", {}, shortQuote(v.citat, isPhone())),
-          h("button", { class: "btn", onClick: () => seek(c.ts) }, icon("play", 14), `Слушни од ${c.ts}`)));
+          h("button", { class: "btn", onClick: () => voteSeek(c.ts) }, icon("play", 14), `Слушни го гласањето, ${c.ts}`)));
       const za = numInput(d, "za", "ЗА", true, P);
       const pr = numInput(d, "pr", "ПРОТИВ", false, P);
       const vz = numInput(d, "vz", "ВОЗДРЖАНИ", false, P);
@@ -281,7 +285,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
         h("p", { class: "q-sub" }, `Кај ${plural(c.votes.length, "гласање", "гласања")} тоа не е кажано во снимката. Слушнете ако не сте сигурни.`),
         h("div", { class: "vote-list" }, ...c.votes.map((i) => {
           const v = vote(rez, store.izmeni, i);
-          return h("div", {}, tsBtn(v.ts), h("div", {}, h("b", { class: "vote-about" }, voteAbout(i, true)), h("p", {}, shortQuote(v.citat, true))));
+          return h("div", {}, voteBtn(v.ts), h("div", {}, h("b", { class: "vote-about" }, voteAbout(i, true)), h("p", {}, shortQuote(v.citat, true))));
         })));
       confirm = {
         label: "Потврди „нема“", ok: () => true,
@@ -306,7 +310,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
         h("div", { class: "vote-list" }, ...[...new Set(times)].map((ts) => {
           const gi = rez.glasanja.findIndex((x) => x.ts === ts);
           const g = rez.glasanja[gi];
-          return h("div", {}, tsBtn(ts), h("div", {}, gi >= 0 ? h("b", { class: "vote-about" }, voteAbout(gi, true)) : null, h("p", {}, g ? shortQuote(g.citat, true) : "")));
+          return h("div", {}, gi >= 0 ? voteBtn(ts) : tsBtn(ts), h("div", {}, gi >= 0 ? h("b", { class: "vote-about" }, voteAbout(gi, true)) : null, h("p", {}, g ? shortQuote(g.citat, true) : "")));
         })),
         h("p", { class: "q-sub" }, "Ако во цитатот се кажани отсутни или изземени, сè е во ред."));
       confirm = { label: "Во ред", ok: () => true, run: () => { store.update((iz, st) => { st[c.key] = "done"; }); go(idx + 1); } };
@@ -389,7 +393,7 @@ export function openWorkspace(root, id, rez, opts = {}) {
     const za = v.za == null ? Object.assign(chip("za", "___", "missing"), { id: `need-za-${i}` }) : chip("za", String(v.za), v.manual.has("za") ? "manual" : "");
     return h("p", {}, "Беше ставено на гласање и усвоено со ", za, ` ${v.za === 1 ? "глас" : "гласа"} ЗА, `,
       ...part("protiv", "ПРОТИВ"), " и ", ...part("vozdrzani", "ВОЗДРЖАНИ"), ". ",
-      v.manual.size ? h("span", { class: "mark-manual" }, "рачно") : null, " ", tsBtn(v.ts, "гласање"));
+      v.manual.size ? h("span", { class: "mark-manual" }, "рачно") : null, " ", voteBtn(v.ts));
   }
 
   function editNumber(anchor, i, field) {
@@ -544,16 +548,20 @@ export function openWorkspace(root, id, rez, opts = {}) {
       for (const i of assign.pre) {
         const v = vote(rez, iz, i);
         const opts = predmetOptions(rez);
-        const sel = h("select", { "data-need": `predmet-${i}`, class: "predmet" + (v.predmet ? "" : " empty"), "aria-label": `За што беше гласањето во ${v.ts}` },
-          h("option", { value: "" }, "Изберете за што беше гласањето…"),
-          ...opts.map((o) => h("option", { value: o, selected: v.predmet === o }, o)),
-          v.predmet && !opts.includes(v.predmet) ? h("option", { value: v.predmet, selected: true }, v.predmet) : null,
-          h("option", { value: "__other" }, "Друго…"));
-        sel.addEventListener("change", () => {
-          let val = sel.value;
-          if (val === "__other") { sel.value = v.predmet || ""; askPredmet(sel, i, v); return; }
-          store.update((iz2) => setVote(iz2, i, { predmet: val }));
-        });
+        // сопствена листа наместо <select>: долгите наслови на точките се гледаат цели
+        const sel = h("button", { type: "button", "data-need": `predmet-${i}`, class: "predmet" + (v.predmet ? "" : " empty"),
+          "aria-haspopup": "listbox", "aria-label": `За што беше гласањето во ${v.ts}: ${v.predmet || "не е избрано"}` },
+          h("span", {}, v.predmet || "Изберете за што беше гласањето…"), h("span", { class: "chev", "aria-hidden": "true" }));
+        sel.addEventListener("click", () => popover(sel, (close) => {
+          const pick = (val) => { close(); store.update((iz2) => setVote(iz2, i, { predmet: val })); };
+          const all = v.predmet && !opts.includes(v.predmet) ? [...opts, v.predmet] : opts;
+          return [h("h3", {}, `За што беше гласањето, ${v.ts}`),
+            h("div", { class: "pick-list", role: "listbox", "aria-label": "За што беше гласањето" },
+              ...all.map((o) => h("button", { type: "button", role: "option", class: "pick" + (v.predmet === o ? " on" : ""),
+                "aria-selected": v.predmet === o ? "true" : "false", onClick: () => pick(o) }, o)),
+              h("button", { type: "button", role: "option", class: "pick other", "aria-selected": "false",
+                onClick: () => { close(); askPredmet(sel, i, v); } }, "Друго… (впишете сами)"))];
+        }));
         sec.append(h("div", { class: "ui" }, sel), voteSentence(i));
       }
       paper.append(sec);
