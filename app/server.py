@@ -72,9 +72,20 @@ def edna(sid: str) -> dict:
     return s
 
 
+def _postavki(prefix: str) -> dict:
+    """Кои променливи ги гледа серверот (без вредностите на клучевите), за дијагноза на Render."""
+    from urllib.parse import urlparse
+    base = os.environ.get(f"{prefix}_BASE_URL") or os.environ.get("LLM_BASE_URL") or "(OpenAI)"
+    model = os.environ.get(f"{prefix}_MODEL") or (None if prefix == "EMBED" else os.environ.get("LLM_MODEL"))
+    return {"model": model,
+            "server": urlparse(base).netloc or base,
+            "svoj_kluc": bool(os.environ.get(f"{prefix}_API_KEY")),
+            "kluc": bool(os.environ.get(f"{prefix}_API_KEY") or os.environ.get("LLM_API_KEY"))}
+
+
 @app.get("/api/health")
 def health():
-    return {"ok": True, "sednici": len(sednici())}
+    return {"ok": True, "sednici": len(sednici()), "prasaj": _postavki("QA"), "embedding": _postavki("EMBED")}
 
 
 @app.get("/api/sednici")
@@ -214,6 +225,7 @@ def prasaj(sid: str, b: Prasanje, request: Request):
         return odgovor.odgovori(sid, r, q, (b.istorija or [])[-3:])
     except Exception as e:  # мрежа, timeout, лош одговор од моделот
         name = type(e).__name__
+        print(f"[prasaj] {sid}: {name}: {str(e)[:300]}", flush=True)  # во логот на Render (без клучот)
         if "Timeout" in name:
             raise HTTPException(504, "Моделот не одговори навреме. Обидете се повторно.")
         raise HTTPException(502, "Одговорот не можеше да се добие од моделот. Обидете се повторно.")
