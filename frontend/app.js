@@ -113,19 +113,35 @@ function howItWorks() {
 
 /** „Точност“: бројките од eval/ (споредба со официјалните записници), по седница; најпросто: точни · flag · погрешни. */
 function accuracy(t) {
+  // „Збир“: еден голем број (погрешни), лента точни / проверки / погрешни, па по седница
+  const cnt = (x) => { const ok = x.za[0] + x.pv[0], flag = x.za[1] + x.pv[1], total = x.za[2] + x.pv[2]; return { ok, flag, total, wrong: total - ok - flag }; };
+  const all = t.sednici.map(cnt).reduce((a, x) => ({ ok: a.ok + x.ok, flag: a.flag + x.flag, total: a.total + x.total, wrong: a.wrong + x.wrong }), { ok: 0, flag: 0, total: 0, wrong: 0 });
+  const bar = (x, size) => {
+    let i = 0;
+    const seg = (n, c) => (n ? h("i", { class: c, style: `flex:${n};--i:${i++}` }) : null);
+    return h("div", { class: "acc-bar " + size, role: "img", "aria-label": `Точни ${x.ok}, проверки ${x.flag}, погрешни ${x.wrong}` },
+      seg(x.ok, "g"), seg(x.flag, "a"), seg(x.wrong, "r"));
+  };
+  const legend = (x) => h("div", { class: "acc-leg num" },
+    h("span", { class: "lg-g" }, h("b", {}, x.ok), " точни"),
+    h("span", { class: "lg-a" }, h("b", {}, x.flag), " проверки (flags)"),
+    h("span", { class: "lg-r" }, h("b", {}, x.wrong), " погрешни"));
   const row = (s) => {
-    const ok = s.za[0] + s.pv[0], flag = s.za[1] + s.pv[1], wrong = s.za[2] + s.pv[2] - ok - flag;
-    return h("tr", {},
-      h("th", { scope: "row" }, s.ime, s.nova ? h("span", { class: "acc-new" }, "нова") : null),
-      h("td", { class: "num" }, h("b", {}, ok)), h("td", { class: "num acc-flag" }, flag), h("td", { class: "num" }, h("b", {}, wrong)));
+    const x = cnt(s);
+    return h("li", { class: "acc-row" },
+      h("div", {}, h("b", {}, s.ime), s.nova ? h("span", { class: "acc-new" }, "нова") : null),
+      bar(x, "sm"),
+      h("div", { class: "acc-nums num" }, h("b", {}, x.ok), " точни · ", h("b", {}, x.flag), " проверки · ", h("b", {}, x.wrong), " погрешни"));
   };
   return h("section", { "aria-labelledby": "h-acc" },
     h("h2", { id: "h-acc" }, "Точност"),
     h("p", { class: "acc-lede" }, "Секој број е спореден со официјалниот записник."),
-    h("div", { class: "acc-wrap" }, h("table", { class: "acc" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Седница"), h("th", {}, "Точни"), h("th", {}, "Flag"), h("th", {}, "Погрешни"))),
-      h("tbody", {}, ...t.sednici.map(row)))),
-    h("p", { class: "acc-note" }, h("b", {}, "Flag"), ": бројот не е кажан на седницата, па апликацијата не погодува, туку го прашува записничарот."),
+    h("div", { class: "acc-hero" }, h("div", { class: "acc-hero-n num" }, all.wrong),
+      h("div", { class: "acc-hero-t" }, h("b", {}, "погрешни броеви"), h("span", {}, `од ${all.total} споредени на ${t.sednici.length} седници`))),
+    h("div", { class: "acc-panel" }, bar(all, "lg"), legend(all),
+      h("p", { class: "acc-plain" }, h("b", {}, "Проверки (flags)"), ": бројот не е кажан на седницата, па апликацијата не погодува, туку го прашува записничарот.")),
+    h("h3", { class: "acc-sub" }, "По седница"),
+    h("ul", { class: "acc-rows" }, ...t.sednici.map(row)),
     h("p", { class: "acc-note" }, h("b", {}, "Нова"), ": седница што не била користена при развојот на апликацијата. ",
       "Whisper испушти 30 секунди од нејзината снимка (00:45:21), па тој дел е транскрибиран уште еднаш."));
 }

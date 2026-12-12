@@ -441,17 +441,36 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
 .seek-row .btn { min-width: 0; }
 .acc-lede, .acc-note { max-width: 70ch; font-size: 16px; line-height: 1.5; margin: 0 0 14px; }
 .acc-note { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
-.acc-note + .acc-note { margin-top: -8px; }
-.acc-wrap { background: var(--paper); border-top: 3px solid var(--ink); overflow-x: auto; }
-.acc { width: 100%; border-collapse: collapse; font-size: 16px; }
-.acc th, .acc td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line, #D5DCE6); vertical-align: top; }
-.acc thead th { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
-.acc tbody th { font-weight: 600; }
-.acc tbody th small { display: block; margin-top: 4px; font-weight: 400; font-size: 13px; color: var(--ink-soft); max-width: 42ch; }
-.acc td b { font-size: 18px; }
-.acc-flag { color: var(--amber-ink); }
-.acc-new { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--green); }
-@media (max-width: 560px) { .acc th, .acc td { padding: 10px 8px; font-size: 15px; } .acc td b { font-size: 16px; } }
+.acc-new { margin-left: 8px; font: 600 12px/1 var(--ui); color: var(--green); background: var(--green-bg); padding: 4px 7px; border-radius: 4px; white-space: nowrap; vertical-align: 0.1em; }
+.acc-hero { display: flex; align-items: center; gap: 22px; padding: 22px 26px; background: var(--paper); border-top: 3px solid var(--ink); }
+.acc-hero-n { font: 600 clamp(72px, 11vw, 112px)/0.85 var(--ui-narrow); color: var(--green); letter-spacing: -0.03em; }
+.acc-hero-t b { display: block; font-size: clamp(22px, 3vw, 28px); line-height: 1.2; }
+.acc-hero-t span { display: block; margin-top: 4px; font-size: 17px; color: var(--ink-soft); }
+.acc-panel { background: var(--paper); padding: 20px 26px 22px; display: grid; gap: 14px; border-top: 1px solid var(--rule-soft); }
+.acc-plain { margin: 0; font-size: 16px; color: var(--ink-soft); max-width: 62ch; }
+.acc-plain b { color: var(--ink); font-weight: 600; }
+.acc-bar { display: flex; gap: 3px; height: 14px; }
+.acc-bar.lg { height: 22px; } .acc-bar.sm { height: 12px; }
+.acc-bar i { display: block; height: 100%; min-width: 4px; transform-origin: left; animation: acc-grow 480ms var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes acc-grow { from { transform: scaleX(0); } }
+.acc-bar .g, .acc-leg .lg-g::before { background: var(--green); }
+.acc-bar .a, .acc-leg .lg-a::before { background: var(--amber); }
+.acc-bar .r, .acc-leg .lg-r::before { background: var(--red); }
+.acc-leg { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 16px; }
+.acc-leg span { display: inline-flex; align-items: baseline; gap: 8px; }
+.acc-leg span::before { content: ""; width: 12px; height: 12px; border-radius: 3px; flex: none; align-self: center; }
+.acc-leg b { font-size: 18px; font-weight: 700; }
+.acc-sub { font-size: 18px; margin: 30px 0 10px; }
+.acc-rows { list-style: none; margin: 0; padding: 0; background: var(--paper); border-top: 3px solid var(--ink); }
+.acc-row { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(0, 2fr) minmax(190px, 1.3fr); align-items: center; gap: 8px 28px; padding: 16px 20px; border-bottom: 1px solid var(--rule-soft); }
+.acc-row b { font-size: 17px; font-weight: 600; }
+.acc-nums { font-size: 15px; color: var(--ink-soft); }
+.acc-nums b { color: var(--ink); font-size: 16px; }
+@media (max-width: 719px) {
+  .acc-hero { padding: 18px; gap: 16px; } .acc-panel { padding: 18px 18px 20px; }
+  .acc-row { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .acc-bar i { animation: none; } }
 .rej-note { display: block; margin-top: 4px; font: 400 14px/1.4 var(--ui); color: var(--ink-soft); }
 /* ---------- седници како папки (почетна) ---------- */
 .sec-lede { margin: -6px 0 6px; font-size: 16px; color: var(--ink-soft); max-width: 60ch; }
@@ -525,10 +544,6 @@ mark { background: #FFE08A; color: inherit; padding: 0 1px; }
   .live-tile { min-height: 0; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } .live-tile:hover, .live-tile:active { transform: none; } }
-.acc { table-layout: fixed; }
-.acc th:first-child { width: 46%; }
-.acc td { font-size: 18px; }
-.acc td.acc-flag { color: var(--amber-ink); font-weight: 600; }
 /* ---------- „Како работи“: чекори со вистински примери ---------- */
 .how-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: none; }
 .how-step { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; padding: 16px; background: var(--paper);
