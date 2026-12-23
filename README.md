@@ -2,7 +2,7 @@
 
 **Draft minutes of a municipal council session from its video recording, with every vote count checked by code, not by AI.**
 
-Built in 2026 by team **LADs** for the VEZILKA hackathon (AJ HACK) at FINKI, Skopje. Finalist, 9th of 67 teams.
+Built in 2026 by team **LADs** for the VEZILKA hackathon (AJ HACK) at FINKI, Skopje. Finalist, 9th of 77 teams.
 
 **Live app:** https://zapisnichar.onrender.com (free hosting; the first load can take up to a minute). The interface and the output are in Macedonian.
 
