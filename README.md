@@ -109,4 +109,4 @@ Team **LADs**:
 - **Luka Stojanovski** ([@lukastojanovski](https://github.com/lukastojanovski)): all of the code: transcription, the processing pipeline, the web app, "Ask the session" and the evaluation.
 - **Andrej Shehtanski**: the hackathon presentation.
 
-Coats of arms from Wikimedia Commons (credits in the app's footer).
+
