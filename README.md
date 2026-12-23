@@ -27,7 +27,7 @@ The rule behind the design: **AI proposes, code checks, a person decides.**
 7. **Discussion summaries.** AI writes a short summary per agenda item. Code checks that every name and number in it occurs in the recording, and the summary is labelled as an AI draft.
 8. **Draft minutes.** A Word document built from a template, without AI. Red means *must fill in*, yellow means *check*.
 
-![Workspace: video, session timeline, checks and the draft minutes](docs/screenshot-workspace.png)
+![Workspace: video, session timeline, checks and the draft minutes](docs/screenshot-workspace.webp)
 
 In the web app the clerk opens a session, jumps to each flagged moment in the video, edits the draft and downloads the `.docx`. There are two more features:
 
